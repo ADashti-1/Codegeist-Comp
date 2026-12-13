@@ -1,0 +1,31 @@
+{
+  "name": "safetythread",
+  "version": "1.0.0",
+  "description": "SafetyThread: ISO 26262 functional-safety traceability, change impact and release readiness for automotive teams in Jira (Atlassian Forge).",
+  "private": true,
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/",
+    "typecheck": "tsc -p tsconfig.json",
+    "validate": "node scripts/validate-manifest.js",
+    "check": "npm run validate && npm run typecheck && npm test",
+    "lint": "forge lint",
+    "deploy": "forge deploy",
+    "install:jira": "forge install --product jira"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "*",
+    "@types/react": "^18",
+    "esbuild": "0.25.0",
+    "typescript": "*"
+  }
+}

@@ -1,0 +1,225 @@
+import { kvs } from '@forge/kvs';
+import { analyzeImpact, assessReadiness, threadFor, traceMatrix, LEVELS } from '../domain/model';
+import { DEMO_ITEMS, DEMO_LABEL } from '../domain/demo-data';
+import * as jira from './jira';
+import { getGraphContext } from './teamworkGraph';
+
+/**
+ * Application services shared by the UI resolvers, Rovo actions, MCP tools and
+ * the workflow validator, so every surface gives the same answer.
+ */
+
+const recordsKey = (issueKey) => `impact:${issueKey}`;
+const MAX_RECORDS = 50;
+export const DECISIONS = ['APPROVED', 'APPROVED_WITH_CONDITIONS', 'REJECTED'];
+
+export async function getImpactRecords(issueKey) {
+  return (await kvs.get(recordsKey(issueKey))) || [];
+}
+
+const projectOf = (issueKey) => issueKey.split('-')[0];
+
+/** Full analysis for one issue: thread + impact + Teamwork Graph context + sign-offs. */
+export async function issueAnalysis({ issueKey, cloudId, viewerAccountId, as = 'user', withGraph = true }) {
+  const key = jira.normaliseIssueKey(issueKey);
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), extraKeys: [key], as });
+  const impact = analyzeImpact(graph, key);
+  const thread = threadFor(graph, key);
+  const records = await getImpactRecords(key);
+  let graphContext = null;
+  if (withGraph && impact.inSafetyScope) {
+    const node = graph.nodes.get(key);
+    graphContext = await getGraphContext({
+      cloudId,
+      issueId: node.id,
+      authorAccountId: node.assignee && node.assignee.accountId,
+      reviewerAccountId: viewerAccountId,
+      highestAsil: impact.highestAsil,
+    });
+  }
+  const node = graph.nodes.get(key);
+  return {
+    issueKey: key,
+    assignee: node && node.assignee ? node.assignee : null,
+    impact,
+    thread,
+    records,
+    latestRecord: records.length ? records[records.length - 1] : null,
+    graphContext,
+  };
+}
+
+export async function projectReadiness({ projectKey, fixVersion, as = 'user' }) {
+  const key = jira.normaliseProjectKey(projectKey);
+  const graph = await jira.loadGraph({ projectKey: key, fixVersion: fixVersion || undefined, as });
+  const readiness = assessReadiness(graph);
+  return { projectKey: key, fixVersion: fixVersion || null, ...readiness, matrix: traceMatrix(graph) };
+}
+
+function adfText(text, marks) {
+  return marks ? { type: 'text', text, marks } : { type: 'text', text };
+}
+const para = (...content) => ({ type: 'paragraph', content });
+const bullet = (items) => ({
+  type: 'bulletList',
+  content: items.map((t) => ({ type: 'listItem', content: [para(adfText(t))] })),
+});
+
+export function impactCommentAdf(impact, record) {
+  const lines = [
+    `Decision: ${record.decision.replace(/_/g, ' ')} by ${record.byName || 'reviewer'}`,
+    `Highest ASIL in thread: ${impact.highestAsil} (risk ${impact.riskLevel}), blast radius ${impact.blastRadius} items`,
+    `Safety goals: ${impact.safetyGoals.map((g) => g.key).join(', ') || 'none'}; hazards: ${impact.hazards.map((h) => h.key).join(', ') || 'none'}`,
+    `Re-verification required: ${impact.reverification.map((t) => `${t.key} (${t.result})`).join(', ') || 'none linked'}`,
+    `Required review: ${impact.review.independence}`,
+  ];
+  if (record.rationale) lines.push(`Rationale: ${record.rationale}`);
+  if (impact.gaps.length) lines.push(`Open findings at sign-off: ${impact.gaps.map((g) => g.ruleId).join(', ')}`);
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      { type: 'heading', attrs: { level: 3 }, content: [adfText('SafetyThread change impact analysis')] },
+      bullet(lines),
+      para(adfText('Recorded by SafetyThread (ISO 26262-8 change management record).', [{ type: 'em' }])),
+    ],
+  };
+}
+
+/** Records an impact analysis decision: KVS audit trail + Jira comment + label. */
+export async function recordImpactAnalysis({ issueKey, decision, rationale, as = 'user' }) {
+  const key = jira.normaliseIssueKey(issueKey);
+  // Identity always comes from the platform, never from the caller/LLM.
+  const me = await jira.getMyself();
+  const accountId = me.accountId;
+  const displayName = me.displayName;
+  const d = String(decision || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (!DECISIONS.includes(d)) throw new jira.UserError(`Decision must be one of ${DECISIONS.join(', ')}.`);
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), extraKeys: [key], as });
+  const impact = analyzeImpact(graph, key);
+  if (!impact.inSafetyScope) throw new jira.UserError(impact.message);
+  const node = graph.nodes.get(key);
+  const authorId = node.assignee && node.assignee.accountId;
+  if (accountId && authorId && accountId === authorId && (impact.highestAsil === 'C' || impact.highestAsil === 'D')) {
+    throw new jira.UserError(`Self-approval blocked: ${key} touches ASIL ${impact.highestAsil}; the impact analysis must be signed off by someone other than the assignee.`);
+  }
+  const record = {
+    at: new Date().toISOString(),
+    by: accountId || null,
+    byName: displayName || null,
+    decision: d,
+    rationale: String(rationale || '').slice(0, 2000),
+    highestAsil: impact.highestAsil,
+    blastRadius: impact.blastRadius,
+    openFindings: impact.gaps.map((g) => g.ruleId),
+    reverification: impact.reverification.map((t) => t.key),
+  };
+  const records = await getImpactRecords(key);
+  records.push(record);
+  await kvs.set(recordsKey(key), records.slice(-MAX_RECORDS));
+  await jira.addComment(key, impactCommentAdf(impact, record), { as });
+  if (d !== 'REJECTED') await jira.addLabels(key, ['fusa-impact-assessed'], { as });
+  return { issueKey: key, record, impact };
+}
+
+/**
+ * Release gate used by the workflow validator: ASIL C/D items may only move to
+ * Done when they have no blocker findings and an approved impact analysis.
+ */
+export async function gateCheck(issueKey) {
+  const key = jira.normaliseIssueKey(issueKey);
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), extraKeys: [key], as: 'app' });
+  const impact = analyzeImpact(graph, key);
+  if (!impact.inSafetyScope) return { ok: true };
+  if (!(impact.highestAsil === 'C' || impact.highestAsil === 'D')) return { ok: true };
+  const blockers = impact.gaps.filter((g) => g.severity === 'blocker');
+  if (blockers.length) {
+    return { ok: false, message: `SafetyThread: ASIL ${impact.highestAsil} item has blocking findings: ${blockers.map((b) => `${b.ruleId} ${b.message}`).join(' | ')}`.slice(0, 1000) };
+  }
+  const node = graph.nodes.get(key);
+  if (node.level === LEVELS.IMPLEMENTATION) {
+    const records = await getImpactRecords(key);
+    const last = records[records.length - 1];
+    if (!last || last.decision === 'REJECTED') {
+      return { ok: false, message: `SafetyThread: ${key} touches ASIL ${impact.highestAsil}. Record an approved change impact analysis in the SafetyThread panel before completing it.` };
+    }
+  }
+  return { ok: true };
+}
+
+/** Runs async jobs with bounded concurrency, preserving result order. */
+async function runPool(jobs, size) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const i = next;
+      next += 1;
+      results[i] = await jobs[i]();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, worker));
+  return results;
+}
+
+/** Creates the AEB demo safety case in a project. Idempotent per project. */
+export async function seedDemo({ projectKey, as = 'user' }) {
+  const key = jira.normaliseProjectKey(projectKey);
+  const existing = await jira.searchIssues(`project = "${key}" AND labels = ${DEMO_LABEL}`, { as, limit: 50 });
+  if (existing.length) return { created: 0, alreadyPresent: existing.length, projectKey: key };
+
+  const project = await jira.getProject(key, { as });
+  const types = (project.issueTypes || []).filter((t) => !t.subtask);
+  const pick = (...names) => types.find((t) => names.includes(t.name)) || types[0];
+  if (!types.length) throw new jira.UserError(`Project ${key} has no usable issue types.`);
+  const implType = pick('Story', 'Task');
+  const reqType = pick('Task', 'Story');
+  const testType = pick('Task', 'Story');
+
+  const linkTypes = await jira.getLinkTypes({ as });
+  const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
+  if (!linkType) throw new jira.UserError('No issue link types are configured in this Jira site.');
+
+  // One bulk call creates all issues (keeps the resolver well inside its time limit).
+  const created = await jira.createIssuesBulk(
+    DEMO_ITEMS.map((item) => {
+      const type = item.ref.startsWith('IMPL') ? implType : item.ref.startsWith('TEST') ? testType : reqType;
+      return { project: { key }, issuetype: { id: type.id }, summary: item.summary, labels: [...item.labels, DEMO_LABEL] };
+    }),
+    { as },
+  );
+  const keyOf = new Map(DEMO_ITEMS.map((item, i) => [item.ref, created[i] && created[i].key]));
+  if ([...keyOf.values()].some((k) => !k)) throw new jira.UserError('Jira did not create all demo issues. Check that the project allows creating Tasks/Stories with labels.');
+
+  const linkJobs = DEMO_ITEMS.flatMap((item) => item.links.map((target) => () => jira.linkIssues(keyOf.get(target), keyOf.get(item.ref), linkType, { as })));
+  await runPool(linkJobs, 6);
+
+  const transitionJobs = DEMO_ITEMS.filter((item) => item.status !== 'new').map((item) => async () => {
+    const k = keyOf.get(item.ref);
+    try {
+      if (item.status === 'done') {
+        // Some workflows need In Progress before Done.
+        const ok = await jira.transitionToCategory(k, 'done', { as });
+        if (!ok) {
+          await jira.transitionToCategory(k, 'indeterminate', { as });
+          await jira.transitionToCategory(k, 'done', { as });
+        }
+      } else {
+        await jira.transitionToCategory(k, 'indeterminate', { as });
+      }
+      return true;
+    } catch (_) {
+      return false; // workflow may forbid it; the analysis still works
+    }
+  });
+  const transitioned = (await runPool(transitionJobs, 6)).filter(Boolean).length;
+  const links = linkJobs.length;
+  return {
+    created: DEMO_ITEMS.length,
+    links,
+    transitioned,
+    projectKey: key,
+    keys: Object.fromEntries(keyOf),
+    flagship: keyOf.get('IMPL-2'),
+  };
+}

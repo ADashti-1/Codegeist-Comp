@@ -1,0 +1,201 @@
+modules:
+  jira:issuePanel:
+    - key: safetythread-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: SafetyThread
+      icon: resource:assets;icon.svg
+      viewportSize: large
+  jira:projectPage:
+    - key: safetythread-project-page
+      resource: project-page
+      resolver:
+        function: resolver
+      render: native
+      title: SafetyThread Cockpit
+      icon: resource:assets;icon.svg
+  jira:workflowValidator:
+    - key: safetythread-asil-gate
+      name: SafetyThread ASIL C/D release gate
+      description: Blocks completing ASIL C/D safety items that have blocking traceability findings or no approved change impact analysis.
+      function: gate
+  rovo:agent:
+    - key: safetythread-assessor
+      name: Safety Assessor
+      description: ISO 26262 functional-safety co-pilot. Traces hazards to code and tests, analyses change impact, finds traceability gaps and judges release readiness for automotive teams.
+      icon: resource:assets;icon.svg
+      prompt: resource:agent-prompt;assessor-prompt.md
+      conversationStarters:
+        - What is the safety impact of changing this issue?
+        - Is our project ready for the next safety release?
+        - Which ASIL D requirements are missing tests?
+        - Show me the safety thread for this issue
+      actions:
+        - analyze-change-impact
+        - get-safety-thread
+        - find-traceability-gaps
+        - assess-release-readiness
+        - get-safety-evidence
+        - record-impact-analysis
+      skills:
+        - iso26262-impact-analysis
+  rovo:skill:
+    - key: iso26262-impact-analysis
+      source:
+        dir: skills/iso26262-impact-analysis
+      dependencies:
+        tools:
+          - analyze-change-impact
+          - get-safety-thread
+          - get-safety-evidence
+          - record-impact-analysis
+  rovo:mcp:
+    - key: safetythread-mcp
+      name: SafetyThread MCP
+      tools:
+        - analyze-change-impact
+        - get-safety-thread
+        - find-traceability-gaps
+        - assess-release-readiness
+        - get-safety-evidence
+  action:
+    - key: analyze-change-impact
+      name: Analyze change impact
+      function: analyzeChangeImpact
+      actionVerb: GET
+      description: ISO 26262 change impact analysis for a Jira issue - hazards and safety goals at risk, highest ASIL, blast radius, tests to re-run, required review, open findings and Teamwork Graph evidence. Use when asked what a change affects.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+    - key: get-safety-thread
+      name: Get safety thread
+      function: getSafetyThread
+      actionVerb: GET
+      description: |
+        Returns the full safety lifecycle chain around a Jira issue grouped by level: Hazard, Safety Goal, Functional Safety Requirement, Technical Safety Requirement, Implementation and Verification, each with ASIL and status.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+    - key: find-traceability-gaps
+      name: Find traceability gaps
+      function: findTraceabilityGaps
+      actionVerb: GET
+      description: Audits a Jira project for ISO 26262 traceability gaps (missing goals, ASIL, requirements, implementation or tests, failed tests, ASIL downgrades, untraced code). Each finding has a severity and a concrete fix.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key such as AEB. Leave empty to use the current project.
+        minAsil:
+          title: Minimum ASIL
+          type: string
+          required: false
+          description: Only return findings at or above this ASIL (QM, A, B, C or D).
+    - key: assess-release-readiness
+      name: Assess release readiness
+      function: assessReleaseReadiness
+      actionVerb: GET
+      description: |
+        Safety-case readiness verdict (READY, CONDITIONAL, NOT_READY) and score for a Jira project or one of its fix versions, with verification coverage, test results, ASIL distribution, per safety goal coverage and the top blockers.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key such as AEB. Leave empty to use the current project.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional release name to scope the assessment to.
+    - key: get-safety-evidence
+      name: Get safety evidence
+      function: getSafetyEvidence
+      actionVerb: GET
+      description: |
+        Uses the Atlassian Teamwork Graph to collect development evidence for a safety item: linked pull requests, commits, builds, deployments and goals. Use to check whether a safety-relevant change is implemented in code or already deployed.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+    - key: record-impact-analysis
+      name: Record impact analysis
+      function: recordImpactAnalysis
+      actionVerb: CREATE
+      description: |
+        Records a signed change impact analysis decision on a Jira issue (audit trail plus Jira comment). Only call after the user has explicitly confirmed the decision. Self-approval of ASIL C/D items is refused.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key. Leave empty to use the issue currently open.
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: One of APPROVED, APPROVED_WITH_CONDITIONS or REJECTED.
+        rationale:
+          title: Rationale
+          type: string
+          required: true
+          description: Why the decision was taken, including conditions such as tests to re-run.
+  function:
+    - key: resolver
+      handler: index.resolverHandler
+    - key: gate
+      handler: index.safetyGateValidator
+    - key: analyzeChangeImpact
+      handler: index.analyzeChangeImpactAction
+    - key: getSafetyThread
+      handler: index.getSafetyThreadAction
+    - key: findTraceabilityGaps
+      handler: index.findTraceabilityGapsAction
+    - key: assessReleaseReadiness
+      handler: index.assessReleaseReadinessAction
+    - key: getSafetyEvidence
+      handler: index.getSafetyEvidenceAction
+    - key: recordImpactAnalysis
+      handler: index.recordImpactAnalysisAction
+resources:
+  - key: issue-panel
+    path: src/frontend/issue-panel.jsx
+  - key: project-page
+    path: src/frontend/project-page.jsx
+  - key: assets
+    path: static/assets
+  - key: agent-prompt
+    path: prompts
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs24.x
+    memoryMB: 512
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:goal:atlassian
+    - read:graph:pull-request:external
+    - read:graph:commit:external
+    - read:graph:branch:external
+    - read:graph:build:external
+    - read:graph:deployment:external
+    - read:graph:repository:external
+    - read:graph:design:external

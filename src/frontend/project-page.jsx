@@ -1,0 +1,287 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import ForgeReconciler, {
+  Box,
+  Stack,
+  Inline,
+  Heading,
+  Text,
+  Strong,
+  Lozenge,
+  Button,
+  Spinner,
+  SectionMessage,
+  DynamicTable,
+  ProgressBar,
+  DonutChart,
+  BarChart,
+  Textfield,
+  Label,
+  EmptyState,
+  xcss,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+import { AsilLozenge, SeverityLozenge, IssueLink, StatCard } from './shared';
+
+const VERDICT = {
+  READY: { appearance: 'success', text: 'Ready for release' },
+  CONDITIONAL: { appearance: 'moved', text: 'Conditionally ready' },
+  NOT_READY: { appearance: 'removed', text: 'Not ready' },
+  NO_DATA: { appearance: 'default', text: 'No safety data' },
+};
+const LEVEL_ORDER = ['Hazard', 'Safety Goal', 'Functional Safety Req', 'Technical Safety Req', 'Implementation', 'Verification'];
+
+const hero = xcss({
+  padding: 'space.300',
+  borderRadius: 'border.radius.300',
+  backgroundColor: 'elevation.surface.raised',
+  boxShadow: 'elevation.shadow.raised',
+});
+const half = xcss({ width: '48%', minWidth: '320px' });
+
+const Onboarding = ({ onSeed, seeding }) => (
+  <EmptyState
+    header="No safety thread in this project yet"
+    description="SafetyThread reads Jira labels (fusa-hazard, fusa-safety-goal, fusa-fsr, fusa-tsr, fusa-test, asil-aâ€¦asil-d) and issue links. Load a realistic Autonomous Emergency Braking safety case to see it in action: 19 linked issues with seeded gaps."
+    primaryAction={
+      <Button appearance="primary" onClick={onSeed} isDisabled={seeding}>
+        {seeding ? 'Creating 19 issuesâ€¦' : 'Load AEB demo safety case'}
+      </Button>
+    }
+  />
+);
+
+const App = () => {
+  const [state, setState] = useState(/** @type {any} */ ({ loading: true }));
+  const [fixVersion, setFixVersion] = useState('');
+  const [appliedVersion, setAppliedVersion] = useState('');
+  const [seeding, setSeeding] = useState(false);
+  const [seedMsg, setSeedMsg] = useState(null);
+
+  const load = useCallback(async (version) => {
+    setState((s) => ({ ...s, loading: true }));
+    const res = /** @type {any} */ (await invoke('getProjectReadiness', { fixVersion: version || undefined }));
+    setState({ loading: false, res });
+  }, []);
+
+  useEffect(() => {
+    load('');
+  }, [load]);
+
+  const seed = async () => {
+    setSeeding(true);
+    setSeedMsg(null);
+    const res = /** @type {any} */ (await invoke('seedDemo'));
+    setSeeding(false);
+    if (res.ok) {
+      setSeedMsg(
+        res.data.created
+          ? { appearance: 'success', text: `Created ${res.data.created} issues and ${res.data.links} links. Open ${res.data.flagship} (brake ramp limiter) to see a high-risk change impact.` }
+          : { appearance: 'information', text: `The demo safety case is already in this project (${res.data.alreadyPresent} issues).` },
+      );
+      load(appliedVersion);
+    } else {
+      setSeedMsg({ appearance: 'error', text: res.error });
+    }
+  };
+
+  if (state.loading && !state.res) {
+    return (
+      <Inline space="space.100" alignBlock="center">
+        <Spinner size="large" />
+        <Text>Assembling the safety caseâ€¦</Text>
+      </Inline>
+    );
+  }
+  const { res } = state;
+  if (!res.ok) {
+    return (
+      <SectionMessage appearance="error" title="SafetyThread could not load this project">
+        <Text>{res.error}</Text>
+        <Button onClick={() => load(appliedVersion)}>Retry</Button>
+      </SectionMessage>
+    );
+  }
+  const r = res.data;
+  const verdict = VERDICT[r.verdict];
+
+  const header = (
+    <Stack space="space.100">
+      <Heading size="large">SafetyThread cockpit</Heading>
+      <Text color="color.text.subtle">
+        ISO 26262 traceability and safety-case readiness for {r.projectKey}
+        {r.fixVersion ? `, release ${r.fixVersion}` : ''}.
+      </Text>
+      {seedMsg ? (
+        <SectionMessage appearance={seedMsg.appearance}>
+          <Text>{seedMsg.text}</Text>
+        </SectionMessage>
+      ) : null}
+    </Stack>
+  );
+
+  if (r.verdict === 'NO_DATA' && !r.fixVersion) {
+    return (
+      <Stack space="space.300">
+        {header}
+        <Onboarding onSeed={seed} seeding={seeding} />
+      </Stack>
+    );
+  }
+
+  const asilData = Object.entries(r.asilDistribution)
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => ({ asil: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, label: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, value: v }));
+  const levelData = LEVEL_ORDER.map((l) => ({ level: l, count: r.countsByLevel[l] || 0, kind: 'Items' }));
+
+  return (
+    <Stack space="space.300">
+      {header}
+
+      <Box xcss={hero}>
+        <Stack space="space.200">
+          <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
+            <Inline space="space.150" alignBlock="center">
+              <Heading size="xlarge">{`${r.score}/100`}</Heading>
+              <Lozenge appearance={verdict.appearance} isBold>{verdict.text}</Lozenge>
+            </Inline>
+            <Inline space="space.100" alignBlock="end">
+              <Stack space="space.050">
+                <Label labelFor="fixVersion">Fix version (optional)</Label>
+                <Textfield id="fixVersion" value={fixVersion} placeholder="e.g. AEB 2.3" onChange={(e) => setFixVersion(e.target.value)} />
+              </Stack>
+              <Button
+                onClick={() => {
+                  setAppliedVersion(fixVersion.trim());
+                  load(fixVersion.trim());
+                }}
+                isDisabled={state.loading}
+              >
+                {state.loading ? 'Loadingâ€¦' : 'Assess'}
+              </Button>
+            </Inline>
+          </Inline>
+          <ProgressBar value={r.score / 100} appearance={r.verdict === 'READY' ? 'success' : 'default'} ariaLabel="Safety case readiness" />
+          <Inline space="space.200" shouldWrap>
+            <StatCard label="Blocking findings" value={r.blockers} />
+            <StatCard label="Major findings" value={r.majors} />
+            <StatCard label="Verified requirements" value={`${r.verifiedRequirementCount}/${r.requirementCount} (${r.verificationCoverage}%)`} />
+            <StatCard label="Tests passed / failed / pending" value={`${r.tests.passed} / ${r.tests.failed} / ${r.tests.pending}`} />
+            <StatCard label="Items in safety scope" value={r.totalItems} />
+          </Inline>
+        </Stack>
+      </Box>
+
+      <Inline space="space.300" shouldWrap>
+        <Box xcss={half}>
+          <DonutChart
+            title="ASIL distribution"
+            subtitle="Hazards, goals, requirements and implementation"
+            data={asilData}
+            colorAccessor="asil"
+            labelAccessor="label"
+            valueAccessor="value"
+            height={300}
+            showMarkLabels
+          />
+        </Box>
+        <Box xcss={half}>
+          <BarChart title="Safety lifecycle coverage" subtitle="Items per V-model level" data={levelData} xAccessor="level" yAccessor="count" colorAccessor="kind" height={300} />
+        </Box>
+      </Inline>
+
+      <Stack space="space.100">
+        <Heading size="medium">Traceability matrix by safety goal</Heading>
+        <DynamicTable
+          head={{
+            cells: [
+              { key: 'g', content: 'Safety goal' },
+              { key: 'a', content: 'ASIL' },
+              { key: 'h', content: 'Hazards' },
+              { key: 'q', content: 'Reqs' },
+              { key: 'i', content: 'Impl' },
+              { key: 't', content: 'Tests (pass/fail)' },
+              { key: 'c', content: 'Verified' },
+            ],
+          }}
+          rows={r.matrix.map((m) => ({
+            key: m.key,
+            cells: [
+              {
+                key: 'g',
+                content: (
+                  <Inline space="space.100" shouldWrap>
+                    <IssueLink issueKey={m.key} />
+                    <Text>{m.summary}</Text>
+                  </Inline>
+                ),
+              },
+              { key: 'a', content: <AsilLozenge asil={m.asil} /> },
+              { key: 'h', content: m.hazards.join(', ') || 'â€”' },
+              { key: 'q', content: String(m.requirements) },
+              { key: 'i', content: String(m.implementations) },
+              { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests})` },
+              {
+                key: 'c',
+                content: (
+                  <Lozenge appearance={m.coverage === 100 ? 'success' : m.coverage >= 50 ? 'moved' : 'removed'} isBold>
+                    {`${m.coverage}%`}
+                  </Lozenge>
+                ),
+              },
+            ],
+          }))}
+          emptyView={<Text>No safety goals found.</Text>}
+        />
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="medium">{`Findings (${r.gaps.length})`}</Heading>
+        <Text color="color.text.subtle">Ordered by severity and ASIL. Each finding says exactly what to fix.</Text>
+        <DynamicTable
+          rowsPerPage={15}
+          head={{
+            cells: [
+              { key: 's', content: 'Severity' },
+              { key: 'r', content: 'Rule' },
+              { key: 'k', content: 'Issue' },
+              { key: 'l', content: 'Level' },
+              { key: 'a', content: 'ASIL' },
+              { key: 'm', content: 'Problem' },
+              { key: 'f', content: 'Fix' },
+            ],
+          }}
+          rows={r.gaps.map((g, i) => ({
+            key: `${g.ruleId}-${g.key}-${i}`,
+            cells: [
+              { key: 's', content: <SeverityLozenge severity={g.severity} /> },
+              { key: 'r', content: g.ruleId },
+              { key: 'k', content: <IssueLink issueKey={g.key} /> },
+              { key: 'l', content: g.level },
+              { key: 'a', content: g.asil === 'n/a' ? 'â€”' : <AsilLozenge asil={g.asil} /> },
+              { key: 'm', content: g.message },
+              { key: 'f', content: g.fix },
+            ],
+          }))}
+          emptyView={
+            <Text>
+              <Strong>No findings.</Strong> Every hazard, goal and requirement is traced and verified.
+            </Text>
+          }
+        />
+      </Stack>
+
+      <Inline space="space.100" alignBlock="center">
+        <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
+          {seeding ? 'Creating demo issuesâ€¦' : 'Load AEB demo safety case'}
+        </Button>
+        <Text size="small" color="color.text.subtle">Ask the Safety Assessor agent in Rovo: "Is {r.projectKey} ready for the next safety release?"</Text>
+      </Inline>
+    </Stack>
+  );
+};
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+);
