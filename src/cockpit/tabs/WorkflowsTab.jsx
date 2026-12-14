@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { callBackend, openJiraIssue } from '../bridge';
+import EngineeringIntelligencePanel from '../components/EngineeringIntelligencePanel';
 
 export default function WorkflowsTab({ readiness, activeWorkflows, initialTarget, onRefresh }) {
   const gaps = (readiness && readiness.gaps) || [];
@@ -28,8 +29,11 @@ export default function WorkflowsTab({ readiness, activeWorkflows, initialTarget
   };
 
   useEffect(() => {
-    if (selectedKey && !proposal) generatePlan();
-  }, [selectedKey]);
+    if (selectedKey) {
+      setProposal(null);
+      generatePlan();
+    }
+  }, [selectedKey, selectedRule]);
 
   const updateTask = (idx, patch) => {
     setProposal((prev) => {
@@ -208,6 +212,29 @@ export default function WorkflowsTab({ readiness, activeWorkflows, initialTarget
               </tbody>
             </table>
           </div>
+
+          <EngineeringIntelligencePanel
+            issueKey={proposal.plan.findingKey}
+            ruleId={proposal.plan.ruleId}
+            initialIntelligence={proposal.engineeringIntelligence}
+            onApplyScenario={(scenario) => {
+              const byId = new Map((scenario.assignments || []).map((a) => [a.taskId, a]));
+              setProposal((prev) => {
+                if (!prev) return prev;
+                const tasks = prev.plan.tasks.map((t) => {
+                  const a = byId.get(t.id);
+                  if (!a) return t;
+                  return {
+                    ...t,
+                    assigneeAccountId: a.assigneeAccountId || '',
+                    assigneeDisplayName: a.assigneeDisplayName || 'Unassigned',
+                  };
+                });
+                return { ...prev, plan: { ...prev.plan, tasks } };
+              });
+              setMsg({ type: 'ok', text: `Applied ${scenario.strategyName} assignments to the remediation plan.` });
+            }}
+          />
         </>
       )}
 

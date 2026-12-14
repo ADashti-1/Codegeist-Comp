@@ -1,7 +1,7 @@
 import React from 'react';
 import { openJiraIssue } from '../bridge';
 
-export default function AiAssessorTab({ readiness, gsnProposals, onNavigate }) {
+export default function AiAssessorTab({ readiness, gsnProposals, onNavigate, onInvestigateFinding }) {
   const gaps = (readiness && readiness.gaps) || [];
   const proposals = gsnProposals || [];
 
@@ -39,10 +39,15 @@ export default function AiAssessorTab({ readiness, gsnProposals, onNavigate }) {
           <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Top Traceability Blockers ({gaps.filter((g) => g.severity === 'blocker').length})</h3>
           {gaps.filter((g) => g.severity === 'blocker').slice(0, 8).map((g, i) => (
             <div key={i} className="st-stat" style={{ marginBottom: 8 }}>
-              <div className="st-row">
-                <span className="st-badge err">{g.ruleId}</span>
-                <button className="st-link" onClick={() => openJiraIssue(g.key)}>{g.key}</button>
-                <span className="st-mono">ASIL {g.asil}</span>
+              <div className="st-between">
+                <div className="st-row">
+                  <span className="st-badge err">{g.ruleId}</span>
+                  <button className="st-link" onClick={() => openJiraIssue(g.key)}>{g.key}</button>
+                  <span className="st-mono">ASIL {g.asil}</span>
+                </div>
+                {onInvestigateFinding && (
+                  <button className="st-btn" onClick={() => onInvestigateFinding(g)}>Investigate</button>
+                )}
               </div>
               <div style={{ fontSize: 12, marginTop: 4 }}>{g.message}</div>
             </div>

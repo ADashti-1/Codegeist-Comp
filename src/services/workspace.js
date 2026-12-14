@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 import * as jira from './jira';
 import * as safety from './safety';
-import { getDevelopmentEvidence } from './teamworkGraph';
+import { getDevelopmentEvidence, getTeams } from './teamworkGraph';
 import { RULES_CATALOGUE, findGaps } from '../domain/model';
 import { buildExplorerGraph } from '../domain/graphExplorer';
 import { buildLiveChangeImpact } from '../domain/changeImpact';
@@ -10,6 +10,9 @@ import { buildStarterGsn, evaluateGsnDynamics, generateGsnProposals } from '../d
 import { investigateFinding as runInvestigation, reassessEngineerProposal } from '../domain/investigator';
 import { previewQuickFix, checkDuplicateIssue } from '../domain/quickFixes';
 import { calculateTeamWorkload, generateWorkflowPlan } from '../domain/workflowOrchestrator';
+import { buildEngineeringIntelligence } from '../domain/intelligence/engineeringInvestigator';
+import { normaliseWeights } from '../domain/intelligence/suitabilityScoring';
+import { recordAllocationDecision } from '../domain/intelligence/outcomeFeedback';
 
 const evidenceKey = (projectKey) => `evidence:${projectKey}`;
 const gsnKey = (projectKey) => `gsn:${projectKey}`;
@@ -18,6 +21,8 @@ const investigationsKey = (projectKey) => `investigations:${projectKey}`;
 const actionLogKey = (projectKey) => `action-log:${projectKey}`;
 const impactLogKey = (projectKey) => `impact-log:${projectKey}`;
 const workflowsKey = (projectKey) => `workflows:${projectKey}`;
+const intelWeightsKey = (projectKey) => `intel-weights:${projectKey}`;
+const intelDecisionsKey = (projectKey) => `intel-decisions:${projectKey}`;
 
 async function getSignOffsMap(graph) {
   const keys = [...graph.nodes.keys()];
@@ -396,10 +401,12 @@ export async function executeQuickFixAction({ projectKey, actionType, issueKey, 
 export async function generateWorkflowProposal({ projectKey, issueKey, ruleId, as = 'user' }) {
   const pKey = jira.normaliseProjectKey(projectKey);
   const key = jira.normaliseIssueKey(issueKey);
-  const [graph, projectIssues, assignableUsers] = await Promise.all([
+  const [graph, projectIssues, assignableUsers, savedWeights, decisionHistory] = await Promise.all([
     jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
     jira.searchProjectWorkload(pKey, { as }),
     jira.getProjectAssignableUsers(pKey, { as }),
+    kvs.get(intelWeightsKey(pKey)).catch(() => null),
+    kvs.get(intelDecisionsKey(pKey)).catch(() => []),
   ]);
 
   const allFindings = findGaps(graph);
@@ -417,7 +424,20 @@ export async function generateWorkflowProposal({ projectKey, issueKey, ruleId, a
     existingIssues: projectIssues,
   });
 
-  return { plan, workloadProfiles };
+  const teamMembershipsByAccountId = await loadTeamMemberships(assignableUsers);
+  const engineeringIntelligence = buildEngineeringIntelligence({
+    finding,
+    graph,
+    projectIssues,
+    assignableUsers,
+    teamMembershipsByAccountId,
+    weightingProfileId: (savedWeights && savedWeights.profileId) || 'balanced',
+    customWeights: (savedWeights && savedWeights.customWeights) || null,
+    decisionHistory: decisionHistory || [],
+    tasks: plan.tasks,
+  });
+
+  return { plan, workloadProfiles, engineeringIntelligence };
 }
 
 export async function approveWorkflowPlan({ projectKey, plan, as = 'user' }) {
@@ -483,4 +503,114 @@ export async function approveWorkflowPlan({ projectKey, plan, as = 'user' }) {
   await kvs.set(workflowsKey(pKey), workflows.slice(0, 50));
 
   return { approved: true, created, skipped, record };
+}
+
+async function loadTeamMemberships(assignableUsers = []) {
+  const out = {};
+  const list = (assignableUsers || []).filter((u) => u && u.accountId).slice(0, 15);
+  await Promise.all(
+    list.map(async (u) => {
+      out[u.accountId] = await getTeams(u.accountId).catch(() => ({ available: false, teams: [] }));
+    }),
+  );
+  return out;
+}
+
+export async function getEngineeringIntelligence({
+  projectKey,
+  issueKey,
+  ruleId,
+  profileId,
+  customWeights,
+  as = 'user',
+}) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const [graph, projectIssues, assignableUsers, savedWeights, decisionHistory] = await Promise.all([
+    jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
+    jira.searchProjectWorkload(pKey, { as }),
+    jira.getProjectAssignableUsers(pKey, { as }),
+    kvs.get(intelWeightsKey(pKey)).catch(() => null),
+    kvs.get(intelDecisionsKey(pKey)).catch(() => []),
+  ]);
+
+  const allFindings = findGaps(graph);
+  const finding =
+    allFindings.find((f) => f.key === key && (!ruleId || f.ruleId === ruleId)) ||
+    { key, ruleId: ruleId || 'GENERAL', severity: 'major', asil: 'QM', message: `Engineering intelligence for ${key}`, fix: 'Remediate and verify.' };
+
+  const teamMembershipsByAccountId = await loadTeamMemberships(assignableUsers);
+  const activeProfileId = profileId || (savedWeights && savedWeights.profileId) || 'balanced';
+  const activeCustomWeights = customWeights !== undefined ? customWeights : (savedWeights && savedWeights.customWeights) || null;
+
+  const intelligence = buildEngineeringIntelligence({
+    finding,
+    graph,
+    projectIssues,
+    assignableUsers,
+    teamMembershipsByAccountId,
+    weightingProfileId: activeProfileId,
+    customWeights: activeCustomWeights,
+    decisionHistory: decisionHistory || [],
+  });
+
+  return {
+    intelligence,
+    weightingConfig: {
+      profileId: activeProfileId,
+      customWeights: activeCustomWeights,
+    },
+    decisionHistory: (decisionHistory || []).filter((d) => !d.issueKey || d.issueKey === key).slice(0, 30),
+  };
+}
+
+export async function saveWeightingProfile({ projectKey, profileId, customWeights }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const doc = {
+    profileId: profileId || 'balanced',
+    customWeights: customWeights ? normaliseWeights(customWeights) : null,
+    updatedAt: new Date().toISOString(),
+  };
+  await kvs.set(intelWeightsKey(pKey), doc);
+  return { saved: true, weightingConfig: doc };
+}
+
+export async function recordIntelligenceDecision({
+  projectKey,
+  issueKey,
+  ruleId,
+  taskId,
+  action,
+  recommendedAccountId,
+  chosenAccountId,
+  collaboratorAccountIds,
+  reason,
+  profileId,
+  weightsSnapshot,
+}) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = issueKey ? jira.normaliseIssueKey(issueKey) : '';
+  const [me, existing] = await Promise.all([
+    jira.getMyself(),
+    kvs.get(intelDecisionsKey(pKey)).catch(() => []),
+  ]);
+  const updated = recordAllocationDecision(existing || [], {
+    byAccountId: me.accountId,
+    byName: me.displayName,
+    issueKey: key,
+    ruleId: ruleId || '',
+    taskId: taskId || null,
+    action: action || 'ACCEPT',
+    recommendedAccountId: recommendedAccountId || null,
+    chosenAccountId: chosenAccountId || null,
+    collaboratorAccountIds: collaboratorAccountIds || [],
+    reason: reason || '',
+    profileId: profileId || 'balanced',
+    weightsSnapshot: weightsSnapshot || null,
+  });
+  await kvs.set(intelDecisionsKey(pKey), updated);
+  return {
+    recorded: true,
+    decisionHistory: updated.filter((d) => !d.issueKey || d.issueKey === key).slice(0, 30),
+  };
 }

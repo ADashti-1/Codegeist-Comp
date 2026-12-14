@@ -17,6 +17,7 @@ export const FIELDS = [
   'timespent',
   'description',
   'created',
+  'components',
 ];
 export const ROLE_LABEL_LIST = ['fusa-hazard', 'fusa-safety-goal', 'fusa-fsr', 'fusa-tsr', 'fusa-sys-req', 'fusa-sw-req', 'fusa-impl', 'fusa-test'];
 const MAX_ISSUES = 1000;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { callBackend } from '../bridge';
+import { callBackend, openJiraIssue } from '../bridge';
 import { exportGsnMarkdown, GSN_TYPES } from '../../domain/gsn';
 
 const TYPE_STYLE = {
@@ -173,7 +173,14 @@ export default function SafetyCaseTab({ gsn, proposals, onRefresh }) {
           <h3 style={{ margin: 0, fontSize: 13 }}>GSN Node Editor</h3>
           {selected ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div className="st-mono" style={{ fontSize: 12 }}>{selected.id} ({selected.type})</div>
+              <div className="st-between">
+                <span className="st-mono" style={{ fontSize: 12 }}>{selected.id} ({selected.type})</span>
+                {selected.livingEvidenceState && (
+                  <span className={`st-badge ${selected.livingEvidenceState === 'AVAILABLE' ? 'ok' : selected.livingEvidenceState === 'MISSING' || selected.livingEvidenceState === 'POTENTIALLY_INVALIDATED' ? 'err' : 'warn'}`}>
+                    {selected.livingEvidenceState}
+                  </span>
+                )}
+              </div>
               <input className="st-input" value={selected.title} onChange={(e) => updateNode(selected.id, { title: e.target.value })} />
               <input
                 className="st-input"
@@ -181,6 +188,17 @@ export default function SafetyCaseTab({ gsn, proposals, onRefresh }) {
                 value={(selected.jiraKeys || []).join(', ')}
                 onChange={(e) => updateNode(selected.id, { jiraKeys: e.target.value.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) })}
               />
+              {(selected.jiraKeys || []).length > 0 && (
+                <div className="st-row" style={{ fontSize: 12 }}>
+                  <span className="st-muted">Linked Jira:</span>
+                  {selected.jiraKeys.map((k) => (
+                    <button key={k} className="st-link" onClick={() => openJiraIssue(k)}>{k}</button>
+                  ))}
+                </div>
+              )}
+              {selected.sufficiencyNote && (
+                <div className="st-muted" style={{ fontSize: 11 }}>{selected.sufficiencyNote}</div>
+              )}
               {selected.dynamicReasons && selected.dynamicReasons.length > 0 && (
                 <div className="st-badge warn">{selected.dynamicReasons.join('; ')}</div>
               )}

@@ -3,11 +3,12 @@ import { callBackend, openJiraIssue } from '../bridge';
 
 const QUICK_FIXABLE = new Set(['HAZ-001', 'SG-001', 'SG-002', 'FSR-001', 'TSR-001', 'VER-001', 'ASIL-001']);
 
-export default function OverviewTab({ readiness, onRefresh, fixVersion, onChangeFixVersion }) {
+export default function OverviewTab({ readiness, onRefresh, fixVersion, onChangeFixVersion, onInvestigateFinding }) {
   const [sevFilter, setSevFilter] = useState('all');
   const [asilFilter, setAsilFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(null);
+  const [pendingFix, setPendingFix] = useState(null);
   const [msg, setMsg] = useState(null);
   const [exportMd, setExportMd] = useState(null);
   const [showTour, setShowTour] = useState(true);
@@ -103,7 +104,7 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
       {r.hasDemoData && showTour && (
         <div className="st-banner info">
           <span>
-            <strong>AEB Demo Active — Quick Tour:</strong> Inspect the Traceability Matrix, filter Findings &amp; run <strong>Quick fix</strong>, explore the <strong>Safety Graph</strong>, <strong>Change Impact</strong>, <strong>Evidence</strong>, <strong>Safety Case (GSN)</strong>, and <strong>Digital Twin</strong> tabs.
+            <strong>AEB Demo Active — Quick Tour:</strong> Inspect the Traceability Matrix, click <strong>Investigate</strong> on any Finding, explore <strong>Traceability</strong> (Graph &amp; Change Impact), <strong>Workflows</strong>, <strong>Safety Case (GSN)</strong>, <strong>Baselines</strong>, and <strong>AI Assessor</strong>.
           </span>
           <button className="st-btn" onClick={() => setShowTour(false)}>Dismiss</button>
         </div>
@@ -237,11 +238,18 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
                   <td>{g.message}</td>
                   <td className="st-muted">{g.fix}</td>
                   <td>
-                    {QUICK_FIXABLE.has(g.ruleId) ? (
-                      <button className="st-btn st-btn-primary" disabled={busy === id} onClick={() => runQuickFix(g)}>
-                        {busy === id ? 'Fixing…' : 'Quick fix'}
-                      </button>
-                    ) : '—'}
+                    <div className="st-row">
+                      {onInvestigateFinding && (
+                        <button className="st-btn" onClick={() => onInvestigateFinding(g)}>
+                          Investigate
+                        </button>
+                      )}
+                      {QUICK_FIXABLE.has(g.ruleId) && (
+                        <button className="st-btn st-btn-primary" disabled={busy === id} onClick={() => setPendingFix(g)}>
+                          {busy === id ? 'Fixing…' : 'Quick fix'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -249,6 +257,27 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
           </tbody>
         </table>
       </div>
+
+      {pendingFix && (
+        <div className="st-banner warn">
+          <span>
+            Confirm Jira Quick Fix for <strong>{pendingFix.key}</strong> ({pendingFix.ruleId}): {pendingFix.fix}
+          </span>
+          <div className="st-row">
+            <button
+              className="st-btn st-btn-primary"
+              onClick={() => {
+                const target = pendingFix;
+                setPendingFix(null);
+                runQuickFix(target);
+              }}
+            >
+              Approve &amp; Execute
+            </button>
+            <button className="st-btn" onClick={() => setPendingFix(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
 
       {exportMd && (
         <div className="st-panel">

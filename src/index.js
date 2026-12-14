@@ -231,6 +231,49 @@ resolver.define(
   ),
 );
 
+resolver.define(
+  'getEngineeringIntelligence',
+  wrap(async ({ payload, context }) =>
+    workspace.getEngineeringIntelligence({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+      profileId: payload.profileId,
+      customWeights: payload.customWeights,
+    }),
+  ),
+);
+
+resolver.define(
+  'saveWeightingProfile',
+  wrap(async ({ payload, context }) =>
+    workspace.saveWeightingProfile({
+      projectKey: context.extension.project.key,
+      profileId: payload.profileId,
+      customWeights: payload.customWeights,
+    }),
+  ),
+);
+
+resolver.define(
+  'recordIntelligenceDecision',
+  wrap(async ({ payload, context }) =>
+    workspace.recordIntelligenceDecision({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+      taskId: payload.taskId,
+      action: payload.action,
+      recommendedAccountId: payload.recommendedAccountId,
+      chosenAccountId: payload.chosenAccountId,
+      collaboratorAccountIds: payload.collaboratorAccountIds,
+      reason: payload.reason,
+      profileId: payload.profileId,
+      weightsSnapshot: payload.weightsSnapshot,
+    }),
+  ),
+);
+
 export const resolverHandler = resolver.getDefinitions();
 
 /* -------------------------------------------------------------------------- */

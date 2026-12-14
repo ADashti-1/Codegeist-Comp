@@ -27,6 +27,12 @@ export default function App() {
   const [findingSelection, setFindingSelection] = useState(null);
   const [workflowTarget, setWorkflowTarget] = useState(null);
 
+  const investigateFinding = (g) => {
+    if (!g || !g.key) return;
+    setFindingSelection({ key: g.key, ruleId: g.ruleId });
+    setTab('findings');
+  };
+
   const load = useCallback(async (version = fixVersion) => {
     setState((s) => ({ ...s, loading: true }));
     const res = await callBackend('getWorkspaceBundle', { fixVersion: version || undefined });
@@ -96,9 +102,10 @@ export default function App() {
             fixVersion={fixVersion}
             onChangeFixVersion={setFixVersion}
             onRefresh={load}
+            onInvestigateFinding={investigateFinding}
           />
         )}
-        {tab === 'traceability' && <SafetyGraphTab explorer={bundle.explorer} />}
+        {tab === 'traceability' && <SafetyGraphTab explorer={bundle.explorer} onRefresh={() => load(fixVersion)} />}
         {tab === 'findings' && (
           <FindingsTab
             readiness={bundle.readiness}
@@ -140,6 +147,7 @@ export default function App() {
             readiness={bundle.readiness}
             gsnProposals={bundle.gsnProposals}
             onNavigate={setTab}
+            onInvestigateFinding={investigateFinding}
           />
         )}
         {tab === 'rules' && <RulesTab rulesCatalogue={bundle.rulesCatalogue} />}

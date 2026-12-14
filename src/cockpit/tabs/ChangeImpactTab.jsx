@@ -9,15 +9,19 @@ const CAT_BADGE = {
   NO_DEMONSTRATED_IMPACT: '',
 };
 
-export default function ChangeImpactTab({ explorer, onRefresh }) {
+export default function ChangeImpactTab({ explorer, onRefresh, initialKey = '' }) {
   const jiraNodes = (explorer && explorer.nodes ? explorer.nodes : []).filter((n) => !n.isVirtual);
-  const [selectedKey, setSelectedKey] = useState('');
+  const [selectedKey, setSelectedKey] = useState(initialKey || '');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [rationale, setRationale] = useState('');
   const [msg, setMsg] = useState(null);
   const [exportMd, setExportMd] = useState(null);
+
+  useEffect(() => {
+    if (initialKey) setSelectedKey(initialKey);
+  }, [initialKey]);
 
   useEffect(() => {
     if (!selectedKey && jiraNodes.length) setSelectedKey(jiraNodes[0].key);

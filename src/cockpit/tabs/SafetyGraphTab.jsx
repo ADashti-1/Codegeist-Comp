@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { openJiraIssue } from '../bridge';
 import { getUpstreamDownstream } from '../../domain/graphExplorer';
+import ChangeImpactTab from './ChangeImpactTab';
 
 const TYPE_COLOR = {
   hazard: '#f85149',
@@ -13,7 +14,9 @@ const TYPE_COLOR = {
   safety_case_claim: '#bc8cff',
 };
 
-export default function SafetyGraphTab({ explorer }) {
+export default function SafetyGraphTab({ explorer, onRefresh }) {
+  const [subView, setSubView] = useState('graph');
+  const [impactKey, setImpactKey] = useState('');
   const [positions, setPositions] = useState({});
   const [selectedId, setSelectedId] = useState(null);
   const [asilFilter, setAsilFilter] = useState('all');
@@ -95,8 +98,41 @@ export default function SafetyGraphTab({ explorer }) {
     );
   }
 
+  const fitToView = () => {
+    if (!visibleNodes.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const n of visibleNodes) {
+      const p = positions[n.id] || { x: n.x, y: n.y };
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + 170);
+      maxY = Math.max(maxY, p.y + 64);
+    }
+    const w = Math.max(200, maxX - minX + 40);
+    const h = Math.max(200, maxY - minY + 40);
+    const nextZoom = Math.min(1.5, Math.max(0.35, Math.min(820 / w, 480 / h)));
+    setZoom(Number(nextZoom.toFixed(2)));
+    setPan({ x: Math.round(20 - minX * nextZoom), y: Math.round(20 - minY * nextZoom) });
+  };
+
+  if (subView === 'impact') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="st-tabs" style={{ marginBottom: 4 }}>
+          <button className="st-tab" onClick={() => setSubView('graph')}>Traceability Graph</button>
+          <button className="st-tab active" onClick={() => setSubView('impact')}>Change Impact Analysis</button>
+        </div>
+        <ChangeImpactTab explorer={explorer} onRefresh={onRefresh} initialKey={impactKey} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="st-tabs" style={{ marginBottom: 4 }}>
+        <button className="st-tab active" onClick={() => setSubView('graph')}>Traceability Graph</button>
+        <button className="st-tab" onClick={() => setSubView('impact')}>Change Impact Analysis</button>
+      </div>
       <div className="st-panel st-between">
         <div className="st-row">
           <input className="st-input" placeholder="Search Jira key (e.g. AEB-14)…" value={searchKey} onChange={(e) => setSearchKey(e.target.value)} />
@@ -143,6 +179,7 @@ export default function SafetyGraphTab({ explorer }) {
         <div className="st-row">
           <button className="st-btn" onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}>Zoom +</button>
           <button className="st-btn" onClick={() => setZoom((z) => Math.max(0.35, Number((z - 0.15).toFixed(2))))}>Zoom −</button>
+          <button className="st-btn" onClick={fitToView}>Fit to view</button>
           <button className="st-btn" onClick={() => { setZoom(0.85); setPan({ x: 20, y: 20 }); setGoalFilter('all'); }}>Reset view</button>
         </div>
       </div>
@@ -250,9 +287,20 @@ export default function SafetyGraphTab({ explorer }) {
                 Upstream: {highlight.up.size} · Downstream: {highlight.down.size}
               </div>
               {!selectedNode.isVirtual && (
-                <button className="st-btn st-btn-primary" onClick={() => openJiraIssue(selectedNode.key)}>
-                  Open {selectedNode.key} in Jira
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <button className="st-btn st-btn-primary" onClick={() => openJiraIssue(selectedNode.key)}>
+                    Open {selectedNode.key} in Jira
+                  </button>
+                  <button
+                    className="st-btn"
+                    onClick={() => {
+                      setImpactKey(selectedNode.key);
+                      setSubView('impact');
+                    }}
+                  >
+                    Analyze Change Impact
+                  </button>
+                </div>
               )}
             </div>
           ) : (

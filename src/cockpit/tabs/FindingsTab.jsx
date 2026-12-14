@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { callBackend, openJiraIssue } from '../bridge';
+import EngineeringIntelligencePanel from '../components/EngineeringIntelligencePanel';
 
 export default function FindingsTab({ readiness, initialSelection, onRefresh, onBuildWorkflow }) {
   const gaps = (readiness && readiness.gaps) || [];
@@ -279,6 +280,12 @@ export default function FindingsTab({ readiness, initialSelection, onRefresh, on
                   </div>
                 </div>
               )}
+
+              <EngineeringIntelligencePanel
+                issueKey={inv.finding.key}
+                ruleId={inv.finding.ruleId}
+                onBuildWorkflow={onBuildWorkflow}
+              />
 
               <div className="st-panel">
                 <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Engineer Feedback &amp; Alternative Proposal</h3>
