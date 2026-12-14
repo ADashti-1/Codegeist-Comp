@@ -41,10 +41,10 @@ const half = xcss({ width: '48%', minWidth: '320px' });
 const Onboarding = ({ onSeed, seeding }) => (
   <EmptyState
     header="No safety thread in this project yet"
-    description="SafetyThread reads Jira labels (fusa-hazard, fusa-safety-goal, fusa-fsr, fusa-tsr, fusa-test, asil-aâ€¦asil-d) and issue links. Load a realistic Autonomous Emergency Braking safety case to see it in action: 19 linked issues with seeded gaps."
+    description="SafetyThread reads Jira labels (fusa-hazard, fusa-safety-goal, fusa-fsr, fusa-tsr, fusa-test, asil-a…asil-d) and issue links. Load a realistic Autonomous Emergency Braking safety case to see it in action: 19 linked issues with seeded gaps."
     primaryAction={
       <Button appearance="primary" onClick={onSeed} isDisabled={seeding}>
-        {seeding ? 'Creating 19 issuesâ€¦' : 'Load AEB demo safety case'}
+        {seeding ? 'Creating 19 issues…' : 'Load AEB demo safety case'}
       </Button>
     }
   />
@@ -74,9 +74,9 @@ const App = () => {
     setSeeding(false);
     if (res.ok) {
       setSeedMsg(
-        res.data.created
-          ? { appearance: 'success', text: `Created ${res.data.created} issues and ${res.data.links} links. Open ${res.data.flagship} (brake ramp limiter) to see a high-risk change impact.` }
-          : { appearance: 'information', text: `The demo safety case is already in this project (${res.data.alreadyPresent} issues).` },
+        res.data.alreadyPresent === undefined
+          ? { appearance: 'success', text: `${res.data.resumed ? 'Completed the demo safety case' : 'Created the demo safety case'}: ${res.data.created} new issues, ${res.data.links} new links. Open ${res.data.flagship} (brake ramp limiter) to see a high-risk change impact.` }
+          : { appearance: 'information', text: `The demo safety case is already complete in this project (${res.data.alreadyPresent} issues). Open ${res.data.flagship} for the flagship change impact.` },
       );
       load(appliedVersion);
     } else {
@@ -88,7 +88,7 @@ const App = () => {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="large" />
-        <Text>Assembling the safety caseâ€¦</Text>
+        <Text>Assembling the safety case…</Text>
       </Inline>
     );
   }
@@ -156,7 +156,7 @@ const App = () => {
                 }}
                 isDisabled={state.loading}
               >
-                {state.loading ? 'Loadingâ€¦' : 'Assess'}
+                {state.loading ? 'Loading…' : 'Assess'}
               </Button>
             </Inline>
           </Inline>
@@ -216,7 +216,7 @@ const App = () => {
                 ),
               },
               { key: 'a', content: <AsilLozenge asil={m.asil} /> },
-              { key: 'h', content: m.hazards.join(', ') || 'â€”' },
+              { key: 'h', content: m.hazards.join(', ') || '—' },
               { key: 'q', content: String(m.requirements) },
               { key: 'i', content: String(m.implementations) },
               { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests})` },
@@ -257,7 +257,7 @@ const App = () => {
               { key: 'r', content: g.ruleId },
               { key: 'k', content: <IssueLink issueKey={g.key} /> },
               { key: 'l', content: g.level },
-              { key: 'a', content: g.asil === 'n/a' ? 'â€”' : <AsilLozenge asil={g.asil} /> },
+              { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
               { key: 'm', content: g.message },
               { key: 'f', content: g.fix },
             ],
@@ -272,7 +272,7 @@ const App = () => {
 
       <Inline space="space.100" alignBlock="center">
         <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
-          {seeding ? 'Creating demo issuesâ€¦' : 'Load AEB demo safety case'}
+          {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
         </Button>
         <Text size="small" color="color.text.subtle">Ask the Safety Assessor agent in Rovo: "Is {r.projectKey} ready for the next safety release?"</Text>
       </Inline>
