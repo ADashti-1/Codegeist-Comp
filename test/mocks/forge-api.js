@@ -22,6 +22,9 @@ function reset() {
   state.calls = [];
   state.twgMode = 'error';
   state.linkCount = 0;
+  state.builds = {};
+  state.confluenceMode = 'none';
+  state.pages = [];
 }
 
 const json = (status, body) => ({
@@ -151,6 +154,13 @@ async function requestJira(path, opts = {}) {
 
 async function requestTeamworkGraph(query, variables) {
   state.calls.push(`TWG ${query.match(/query (\w+)/)[1]}`);
+  if (query.includes('safetythread_builds')) {
+    // Builds are keyed by issue id (from the work item ARI); independent of twgMode.
+    const issueId = String(variables.workItemAri).split('/').pop();
+    const builds = (state.builds && state.builds[issueId]) || null;
+    if (!builds) return { json: async () => ({ errors: [{ message: 'Cannot query field on type Query' }] }) };
+    return { json: async () => ({ data: { jiraWorkItemDevelopmentArtifacts: { edges: builds.map((b) => ({ node: { __typename: 'ExternalBuild', ...b } })) } } }) };
+  }
   if (state.twgMode === 'error') return { json: async () => ({ errors: [{ message: 'Cannot query field on type Query' }] }) };
   if (query.includes('jiraWorkItemDevelopmentArtifacts') && query.includes('ExternalPullRequest')) {
     return {
@@ -175,8 +185,25 @@ async function requestTeamworkGraph(query, variables) {
   return { json: async () => ({ errors: [{ message: 'unexpected' }] }) };
 }
 
-const user = { requestJira, requestTeamworkGraph };
-const app = { requestJira };
+// Confluence REST v2: 'none' behaves like a site without Confluence (401).
+async function requestConfluence(path, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  const [p] = path.split('?');
+  state.calls.push(`CONF ${method} ${p}`);
+  if (state.confluenceMode !== 'ok') return json(401, { message: 'Unauthorized; scope does not match' });
+  if (method === 'GET' && p === '/wiki/api/v2/spaces') return json(200, { results: [{ id: '777', key: 'FUSA', name: 'Functional Safety' }] });
+  if (method === 'POST' && p === '/wiki/api/v2/pages') {
+    const body = JSON.parse(opts.body);
+    state.pages = state.pages || [];
+    const id = String(5000 + state.pages.length);
+    state.pages.push({ id, ...body });
+    return json(200, { id, title: body.title, _links: { base: 'https://example.atlassian.net/wiki', webui: `/spaces/FUSA/pages/${id}` } });
+  }
+  return json(404, { message: `Fake Confluence has no route for ${method} ${p}` });
+}
+
+const user = { requestJira, requestTeamworkGraph, requestConfluence };
+const app = { requestJira }; // like Forge: the Teamwork Graph is user-scoped
 
 function route(strings, ...values) {
   return strings.reduce((acc, s, i) => acc + s + (i < values.length ? encodeURIComponent(values[i]).replace(/%2C/g, ',') : ''), '');

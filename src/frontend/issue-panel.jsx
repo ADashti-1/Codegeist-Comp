@@ -18,6 +18,8 @@ import ForgeReconciler, {
   TabPanel,
   Select,
   TextArea,
+  Textfield,
+  Checkbox,
   Label,
   List,
   ListItem,
@@ -65,9 +67,10 @@ const LEVEL_FROM_NAME = { Hazard: 'HAZ', 'Safety Goal': 'SG', 'Functional Safety
  * Bring-your-own-data flow: classify the current issue and trace it to an
  * existing safety item, without knowing the label scheme.
  */
-const ClassifyForm = ({ currentLevel = null, onDone }) => {
+const ClassifyForm = ({ currentLevel = null, currentDecomposed = false, onDone }) => {
   const [level, setLevel] = useState(currentLevel ? LEVEL_OPTIONS.find((o) => o.value === currentLevel) : null);
   const [asil, setAsil] = useState(ASIL_OPTIONS[0]);
+  const [decomposed, setDecomposed] = useState(currentDecomposed);
   const [trace, setTrace] = useState(null);
   const [candidates, setCandidates] = useState(/** @type {any[] | null} */ (null));
   const [saving, setSaving] = useState(false);
@@ -89,7 +92,9 @@ const ClassifyForm = ({ currentLevel = null, onDone }) => {
   const submit = async () => {
     setSaving(true);
     setMessage(null);
-    const res = /** @type {any} */ (await invoke('classifyIssue', { level: level.value, asil: asil.value, traceTo: trace && trace.value }));
+    const res = /** @type {any} */ (
+      await invoke('classifyIssue', { level: level.value, asil: asil.value, traceTo: trace && trace.value, decomposed: asil.value ? decomposed : undefined })
+    );
     setSaving(false);
     if (res.ok) {
       const d = res.data;
@@ -106,6 +111,19 @@ const ClassifyForm = ({ currentLevel = null, onDone }) => {
       <Select inputId="st-level" options={LEVEL_OPTIONS} value={level} onChange={(v) => { setLevel(v); setTrace(null); }} placeholder="What is this item in the safety case?" />
       <Label labelFor="st-asil">ASIL</Label>
       <Select inputId="st-asil" options={ASIL_OPTIONS} value={asil} onChange={(v) => setAsil(v)} />
+      {asil.value && asil.value !== 'D' ? (
+        <Stack space="space.050">
+          <Checkbox
+            name="st-decomposed"
+            label="This is an ASIL decomposition (one of two redundant, independent requirements)"
+            isChecked={decomposed}
+            onChange={(e) => setDecomposed(e.target.checked)}
+          />
+          <Text size="small" color="color.text.subtle">
+            ISO 26262-9:2018 clause 5. Shown as e.g. ASIL A(B). SafetyThread checks that a partner under the same parent completes a valid scheme, and flags it if not.
+          </Text>
+        </Stack>
+      ) : null}
       <Label labelFor="st-trace">Traces to (optional)</Label>
       <Select
         inputId="st-trace"
@@ -169,7 +187,7 @@ const SuspectBanner = ({ data }) => {
           {suspectInfo
             ? `This test passed before ${suspectInfo.source.key} (${suspectInfo.source.level}) changed its ${suspectInfo.fields.join(', ')} on ${suspectInfo.at.slice(0, 10)}. `
             : 'Something upstream changed after this test passed. '}
-          Its result no longer counts as evidence. Re-run it and move it to Done again: SafetyThread clears the flag automatically.
+          Its result no longer counts as evidence. Re-run it, then record the result with its evidence below. Moving the test to Done alone does not clear the flag.
         </Text>
       </SectionMessage>
     );
@@ -182,6 +200,123 @@ const SuspectBanner = ({ data }) => {
     );
   }
   return null;
+};
+
+const RESULT_OPTIONS = [
+  { label: 'Passed', value: 'PASSED' },
+  { label: 'Failed', value: 'FAILED' },
+];
+
+const IntegrityLine = ({ integrity, what }) => {
+  if (!integrity) return null;
+  if (!integrity.ok) {
+    return (
+      <SectionMessage appearance="error" title={`${what} failed its integrity check`}>
+        <Text>{`${integrity.reason} The Jira comment history still shows every original record.`}</Text>
+      </SectionMessage>
+    );
+  }
+  if (!integrity.sealed) return null;
+  return (
+    <Inline space="space.100" alignBlock="center">
+      <Lozenge appearance="success">{`${what} intact`}</Lozenge>
+      <Text size="small" color="color.text.subtle">{`${plural(integrity.sealed, 'record')} hash-chained with SHA-256${integrity.legacy ? `; ${integrity.legacy} older unsealed` : ''}.`}</Text>
+    </Inline>
+  );
+};
+
+/**
+ * Re-verification of a test: who re-ran it, with what result and evidence.
+ * Clears a suspect flag only with evidence newer than the upstream change.
+ */
+const ReverifyCard = ({ data, onDone }) => {
+  const [result, setResult] = useState(RESULT_OPTIONS[0]);
+  const [evidence, setEvidence] = useState('');
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState(null);
+  const { impact, reverifications, buildEvidence } = data;
+  const builds = buildEvidence && buildEvidence.available ? buildEvidence.builds : [];
+
+  const record = async (payload, tag) => {
+    setBusy(tag);
+    setMessage(null);
+    const res = /** @type {any} */ (await invoke('recordReverification', payload));
+    setBusy('');
+    if (res.ok) {
+      const r = res.data.record;
+      setMessage({ appearance: r.result === 'PASSED' ? 'success' : 'warning', text: `Recorded ${r.result} by ${r.byName || 'you'}${res.data.wasSuspect ? (r.result === 'PASSED' ? '; suspect flag cleared' : '; marked as failed') : ''}.` });
+      setEvidence('');
+      setNotes('');
+      onDone();
+    } else setMessage({ appearance: 'error', text: res.error });
+  };
+
+  return (
+    <Stack space="space.150">
+      {impact.suspect ? (
+        <Stack space="space.100">
+          <Heading size="xsmall">Record the re-run</Heading>
+          {builds.length ? (
+            <Stack space="space.075">
+              <Text size="small">Passing CI builds linked to this test and newer than the change (from the Teamwork Graph):</Text>
+              {builds.slice(0, 3).map((b) => (
+                <Inline key={b.id} space="space.100" alignBlock="center" shouldWrap>
+                  <Lozenge appearance="success">{b.state.toLowerCase()}</Lozenge>
+                  <Text>{`${b.name} · ${b.at.replace('T', ' ').slice(0, 16)}`}</Text>
+                  <Button onClick={() => record({ buildId: b.id, notes }, b.id)} isDisabled={!!busy}>
+                    {busy === b.id ? 'Recording…' : 'Use as evidence'}
+                  </Button>
+                </Inline>
+              ))}
+            </Stack>
+          ) : null}
+          <Inline space="space.100" alignBlock="end" shouldWrap>
+            <Stack space="space.050">
+              <Label labelFor="rv-result">Result</Label>
+              <Select inputId="rv-result" options={RESULT_OPTIONS} value={result} onChange={(v) => setResult(v)} />
+            </Stack>
+            <Stack space="space.050">
+              <Label labelFor="rv-evidence">Evidence (required)</Label>
+              <Textfield id="rv-evidence" value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="Test report link, HIL log or build ID" />
+            </Stack>
+          </Inline>
+          <Label labelFor="rv-notes">Notes</Label>
+          <TextArea id="rv-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What was re-run against the changed requirement" />
+          <Inline>
+            <Button appearance="primary" onClick={() => record({ result: result.value, evidence, notes }, 'manual')} isDisabled={!!busy || evidence.trim().length < 4}>
+              {busy === 'manual' ? 'Recording…' : 'Record re-run'}
+            </Button>
+          </Inline>
+          <Text size="small" color="color.text.subtle">Recorded with your name and the time, sealed into this test's audit trail and posted as a comment.</Text>
+        </Stack>
+      ) : null}
+      {message ? (
+        <SectionMessage appearance={message.appearance}>
+          <Text>{message.text}</Text>
+        </SectionMessage>
+      ) : null}
+      {reverifications && reverifications.length ? (
+        <Stack space="space.075">
+          <Heading size="xsmall">Re-verification history</Heading>
+          <IntegrityLine integrity={data.reverificationIntegrity} what="Re-verification trail" />
+          <DynamicTable
+            head={{ cells: [{ key: 'at', content: 'When' }, { key: 'by', content: 'Who' }, { key: 'r', content: 'Result' }, { key: 'e', content: 'Evidence' }, { key: 'c', content: 'After change to' }] }}
+            rows={[...reverifications].reverse().map((r, i) => ({
+              key: `v${i}`,
+              cells: [
+                { key: 'at', content: r.at.replace('T', ' ').slice(0, 16) },
+                { key: 'by', content: r.byName || r.by || '—' },
+                { key: 'r', content: <ResultLozenge result={r.result} /> },
+                { key: 'e', content: `${r.method === 'build' ? 'CI build: ' : ''}${r.evidence}` },
+                { key: 'c', content: r.afterChange ? r.afterChange.key : '—' },
+              ],
+            }))}
+          />
+        </Stack>
+      ) : null}
+    </Stack>
+  );
 };
 
 const ImpactTab = ({ impact }) => (
@@ -253,7 +388,7 @@ const ImpactTab = ({ impact }) => (
   </Stack>
 );
 
-const ThreadTab = ({ thread, level, onChanged }) => (
+const ThreadTab = ({ thread, level, decomposed, onChanged }) => (
   <Stack space="space.150">
     {LEVEL_ORDER.filter((l) => thread.byLevel[l] && thread.byLevel[l].length).map((level) => (
       <Box key={level} xcss={levelBox}>
@@ -267,7 +402,7 @@ const ThreadTab = ({ thread, level, onChanged }) => (
               {i.isSelf ? <Lozenge appearance="new" isBold>this item</Lozenge> : null}
               <IssueLink issueKey={i.key} />
               <Text>{i.summary}</Text>
-              <AsilLozenge asil={i.asil} />
+              <AsilLozenge asil={i.asil} decomposedFrom={i.decomposedFrom} />
               <Lozenge appearance={statusAppearance(i.statusCategory)}>{i.status}</Lozenge>
               {i.testFailed ? <Lozenge appearance="removed" isBold>test failed</Lozenge> : null}
               {i.suspect && !i.testFailed ? <Lozenge appearance="moved" isBold>suspect</Lozenge> : null}
@@ -277,7 +412,7 @@ const ThreadTab = ({ thread, level, onChanged }) => (
       </Box>
     ))}
     <Heading size="xsmall">Reclassify or add a trace</Heading>
-    <ClassifyForm currentLevel={LEVEL_FROM_NAME[level] || null} onDone={onChanged} />
+    <ClassifyForm currentLevel={LEVEL_FROM_NAME[level] || null} currentDecomposed={decomposed} onDone={onChanged} />
   </Stack>
 );
 
@@ -367,20 +502,22 @@ const EvidenceTab = ({ graphContext, impact, assignee }) => {
 const SignOffTab = ({ data, onRecorded }) => {
   const [decision, setDecision] = useState(null);
   const [rationale, setRationale] = useState('');
+  const [usedDraft, setUsedDraft] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const { impact, records } = data;
+  const { impact, records, draft, latestRecord } = data;
   const blockers = impact.gaps.filter((g) => g.severity === 'blocker');
 
   const submit = async () => {
     setSaving(true);
     setMessage(null);
-    const res = /** @type {any} */ (await invoke('recordImpact', { decision: decision && decision.value, rationale }));
+    const res = /** @type {any} */ (await invoke('recordImpact', { decision: decision && decision.value, rationale, usedDraft }));
     setSaving(false);
     if (res.ok) {
-      setMessage({ appearance: 'success', text: `Recorded ${res.data.record.decision.replace(/_/g, ' ')}. A comment was added to the issue.` });
+      setMessage({ appearance: 'success', text: `Recorded ${res.data.record.decision.replace(/_/g, ' ')}, sealed ${res.data.record.hash.slice(0, 12)}…. A comment was added to the issue.` });
       setRationale('');
       setDecision(null);
+      setUsedDraft(false);
       onRecorded();
     } else {
       setMessage({ appearance: 'error', text: res.error });
@@ -390,9 +527,32 @@ const SignOffTab = ({ data, onRecorded }) => {
   return (
     <Stack space="space.200">
       <Text>
-        Record the ISO 26262-8 change impact analysis for this item. The decision is stored in the SafetyThread audit trail and posted as a comment.
-        ASIL C/D items cannot be completed through a gated workflow without an approved record.
+        Record the change impact analysis for this item (ISO 26262-8:2018 clause 8). The decision is sealed into the SafetyThread audit trail and posted as a comment.
+        ASIL C/D items cannot be completed through a gated workflow without a current approved record.
       </Text>
+      {latestRecord && latestRecord.stale ? (
+        <SectionMessage appearance="warning" title="The latest approval is stale">
+          <Text>{`It was given on ${latestRecord.at.slice(0, 10)} for a thread that has changed since (this item or a requirement, goal or hazard above it). Record a new impact analysis.`}</Text>
+        </SectionMessage>
+      ) : null}
+      {draft ? (
+        <SectionMessage appearance="discovery" title="Draft from the Rovo Safety Assessor (AI)">
+          <Stack space="space.100">
+            <Text>{draft.text}</Text>
+            <Text size="small" color="color.text.subtle">{`Drafted ${draft.at.replace('T', ' ').slice(0, 16)}${draft.requestedByName ? ` at the request of ${draft.requestedByName}` : ''}. Review and edit it; the decision is yours. AI never approves safety decisions.`}</Text>
+            <Inline>
+              <Button
+                onClick={() => {
+                  setRationale(draft.text);
+                  setUsedDraft(true);
+                }}
+              >
+                Use draft as rationale
+              </Button>
+            </Inline>
+          </Stack>
+        </SectionMessage>
+      ) : null}
       {blockers.length ? (
         <SectionMessage appearance="warning" title={`${blockers.length} blocking finding(s) open`}>
           <Text>Approving with blockers open will be visible in the audit trail. Consider Rejected or Approved with conditions.</Text>
@@ -420,8 +580,18 @@ const SignOffTab = ({ data, onRecorded }) => {
         ) : null}
       </Stack>
       <Heading size="xsmall">Audit trail</Heading>
+      <IntegrityLine integrity={data.auditIntegrity} what="Audit trail" />
       <DynamicTable
-        head={{ cells: [{ key: 'at', content: 'When' }, { key: 'by', content: 'Who' }, { key: 'd', content: 'Decision' }, { key: 'a', content: 'ASIL' }, { key: 'r', content: 'Rationale' }] }}
+        head={{
+          cells: [
+            { key: 'at', content: 'When' },
+            { key: 'by', content: 'Who' },
+            { key: 'd', content: 'Decision' },
+            { key: 'a', content: 'ASIL' },
+            { key: 'r', content: 'Rationale' },
+            { key: 's', content: 'Seal' },
+          ],
+        }}
         rows={[...records].reverse().map((r, i) => ({
           key: `r${i}`,
           cells: [
@@ -429,7 +599,8 @@ const SignOffTab = ({ data, onRecorded }) => {
             { key: 'by', content: r.byName || r.by || '—' },
             { key: 'd', content: <Lozenge appearance={r.decision === 'REJECTED' ? 'removed' : r.decision === 'APPROVED' ? 'success' : 'moved'}>{r.decision.replace(/_/g, ' ')}</Lozenge> },
             { key: 'a', content: r.highestAsil },
-            { key: 'r', content: r.rationale },
+            { key: 'r', content: `${r.rationale}${r.aiDraftAssisted ? ' (AI draft, human-reviewed)' : ''}` },
+            { key: 's', content: r.hash ? <Text size="small">{`${r.hash.slice(0, 10)}…`}</Text> : <Text size="small" color="color.text.subtlest">unsealed</Text> },
           ],
         }))}
         emptyView={<Text>No impact analysis recorded yet.</Text>}
@@ -478,22 +649,26 @@ const App = () => {
       <Inline space="space.100" alignBlock="center" shouldWrap spread="space-between">
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <Lozenge appearance="new" isBold>{impact.level}</Lozenge>
-          <AsilLozenge asil={impact.asil} />
+          <AsilLozenge asil={impact.asil} decomposedFrom={impact.decomposedFrom} />
           {impact.asilSource === 'inherited' ? <Text size="small" color="color.text.subtle">inherited</Text> : null}
           <Lozenge appearance={impact.riskLevel === 'HIGH' ? 'removed' : impact.riskLevel === 'MEDIUM' ? 'moved' : 'default'}>
             {impact.riskLevel} risk
           </Lozenge>
-          {latest ? (
+          {latest && latest.stale ? (
+            <Lozenge appearance="moved">impact approval stale</Lozenge>
+          ) : latest ? (
             <Lozenge appearance={latest.decision === 'REJECTED' ? 'removed' : 'success'}>impact {latest.decision.replace(/_/g, ' ').toLowerCase()}</Lozenge>
           ) : (
             <Lozenge appearance="moved">impact not assessed</Lozenge>
           )}
+          {data.draft && !latest ? <Lozenge appearance="new">AI draft waiting for review</Lozenge> : null}
         </Inline>
         <Button appearance="subtle" onClick={load} isDisabled={state.loading}>
           {state.loading ? 'Refreshing…' : 'Refresh'}
         </Button>
       </Inline>
       <SuspectBanner data={data} />
+      {impact.level === 'Verification' && (impact.suspect || (data.reverifications && data.reverifications.length)) ? <ReverifyCard data={data} onDone={load} /> : null}
       <Tabs id="safetythread-tabs">
         <TabList>
           <Tab>Impact</Tab>
@@ -508,7 +683,7 @@ const App = () => {
         </TabPanel>
         <TabPanel>
           <Box xcss={tabBody}>
-            <ThreadTab thread={data.thread} level={impact.level} onChanged={load} />
+            <ThreadTab thread={data.thread} level={impact.level} decomposed={!!impact.decomposedFrom} onChanged={load} />
           </Box>
         </TabPanel>
         <TabPanel>

@@ -17,6 +17,8 @@ import ForgeReconciler, {
   Textfield,
   Label,
   EmptyState,
+  Select,
+  Link,
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -88,6 +90,7 @@ const App = () => {
   const [appliedVersion, setAppliedVersion] = useState('');
   const [seeding, setSeeding] = useState(false);
   const [seedMsg, setSeedMsg] = useState(null);
+  const [showScore, setShowScore] = useState(false);
 
   const load = useCallback(async (version) => {
     setState((s) => ({ ...s, loading: true }));
@@ -169,14 +172,22 @@ const App = () => {
   return (
     <Stack space="space.300">
       {header}
+      {r.timing && r.timing.capped ? (
+        <SectionMessage appearance="warning" title={`Showing the first ${r.timing.maxIssues} safety items`}>
+          <Text>This project has more safety items than one assessment loads. Scope the assessment to a fix version for a complete picture of a release.</Text>
+        </SectionMessage>
+      ) : null}
 
       <Box xcss={hero}>
         <Stack space="space.200">
-          <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
-            <Inline space="space.150" alignBlock="center">
-              <Heading size="xlarge">{`${r.score}/100`}</Heading>
-              <Lozenge appearance={verdict.appearance} isBold>{verdict.text}</Lozenge>
-            </Inline>
+          <Inline space="space.200" alignBlock="start" spread="space-between" shouldWrap>
+            <Stack space="space.100">
+              <Inline space="space.150" alignBlock="center">
+                <Heading size="xlarge">{verdict.text}</Heading>
+                <Lozenge appearance={verdict.appearance} isBold>{r.blockers ? plural(r.blockers, 'blocker') : r.majors ? plural(r.majors, 'major finding') : 'no open findings'}</Lozenge>
+              </Inline>
+              <Text>{r.verdictReason}</Text>
+            </Stack>
             <Inline space="space.100" alignBlock="end">
               <Stack space="space.050">
                 <Label labelFor="fixVersion">Fix version (optional)</Label>
@@ -193,7 +204,19 @@ const App = () => {
               </Button>
             </Inline>
           </Inline>
-          <ProgressBar value={r.score / 100} appearance={r.verdict === 'READY' ? 'success' : 'default'} ariaLabel="Safety case readiness" />
+          <Stack space="space.075">
+            <Inline space="space.100" alignBlock="center" spread="space-between">
+              <Text>
+                <Strong>{`Traceability health ${r.score}/100`}</Strong>
+                {' · secondary indicator: the verdict above is set by open findings, never by this number.'}
+              </Text>
+              <Button appearance="subtle" onClick={() => setShowScore(!showScore)}>
+                {showScore ? 'Hide calculation' : 'How is this calculated?'}
+              </Button>
+            </Inline>
+            <ProgressBar value={r.score / 100} appearance={r.verdict === 'READY' ? 'success' : 'default'} ariaLabel="Traceability health" />
+          </Stack>
+          {showScore ? <ScoreExplanation b={r.scoreBreakdown} blockers={r.blockers} /> : null}
           <Inline space="space.200" shouldWrap>
             <StatCard label="Blocking findings" value={r.blockers} />
             <StatCard label="Major findings" value={r.majors} />
@@ -349,17 +372,246 @@ const App = () => {
         />
       </Stack>
 
-      <Inline space="space.100" alignBlock="center">
-        <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
-          {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
-        </Button>
-        <Text size="small" color="color.text.subtle">
-          Live suspect-link monitoring is on: editing a requirement flags its passed tests for re-run. Ask the Safety Assessor in Rovo: "Is {r.projectKey} ready for the next safety release?"
-        </Text>
-      </Inline>
+      <Baselines fixVersion={r.fixVersion} current={r} />
+
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center">
+          <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
+            {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
+          </Button>
+          <Text size="small" color="color.text.subtle">
+            Live suspect-link monitoring is on: editing a requirement flags its passed tests for re-run. Ask the Safety Assessor in Rovo: "Is {r.projectKey} ready for the next safety release?"
+          </Text>
+        </Inline>
+        {r.timing ? (
+          <Text size="small" color="color.text.subtlest">
+            {`Assessed ${r.timing.items} safety items in ${r.timing.loadMs + r.timing.analyseMs} ms (Jira load ${r.timing.loadMs} ms, rules ${r.timing.analyseMs} ms).`}
+          </Text>
+        ) : null}
+        <Text size="small" color="color.text.subtlest">{r.toolNote}</Text>
+      </Stack>
     </Stack>
   );
 };
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The health score, item by item: nothing hidden. */
+const ScoreExplanation = ({ b, blockers }) => (
+  <Stack space="space.100">
+    <Text size="small">
+      Every hazard, goal, requirement and implementation item carries its ASIL weight (QM or no ASIL 0.5, A 1, B 2, C 3, D 4). An item with no findings earns its full weight, an item with only non-blocking findings earns half, an item with a blocker earns nothing.
+    </Text>
+    <DynamicTable
+      head={{
+        cells: [
+          { key: 'a', content: 'ASIL' },
+          { key: 'w', content: 'Weight' },
+          { key: 'n', content: 'Items' },
+          { key: 'c', content: 'No findings' },
+          { key: 'm', content: 'Non-blocking only' },
+          { key: 'b', content: 'With a blocker' },
+          { key: 'e', content: 'Points earned / possible' },
+        ],
+      }}
+      rows={b.rows.map((x) => ({
+        key: x.asil,
+        cells: [
+          { key: 'a', content: x.asil === 'QM' ? <Lozenge>QM or none</Lozenge> : <AsilLozenge asil={x.asil} /> },
+          { key: 'w', content: String(x.weight) },
+          { key: 'n', content: String(x.items) },
+          { key: 'c', content: String(x.clean) },
+          { key: 'm', content: String(x.majorOnly) },
+          { key: 'b', content: String(x.blocked) },
+          { key: 'e', content: `${x.earned} / ${x.possible}` },
+        ],
+      }))}
+    />
+    <Text size="small">
+      <Strong>{`${b.earned} / ${b.possible} points = ${b.weightedCoverage}%`}</Strong>
+      {`, minus ${b.blockerPenalty} (3 per open blocker, ${plural(blockers, 'blocker')}, capped at 30) = ${b.score}/100.`}
+    </Text>
+  </Stack>
+);
+
+const VERDICT_SHORT = { READY: ['success', 'Ready'], CONDITIONAL: ['moved', 'Conditional'], NOT_READY: ['removed', 'Not ready'], NO_DATA: ['default', 'No data'] };
+
+/** Frozen, SHA-256-sealed safety-case snapshots per release; optional Confluence publishing. */
+const Baselines = ({ fixVersion, current }) => {
+  const [data, setData] = useState(/** @type {any} */ (null));
+  const [label, setLabel] = useState('');
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState(/** @type {any} */ (null));
+  const [space, setSpace] = useState(/** @type {any} */ (null));
+  const [opened, setOpened] = useState(/** @type {any} */ (null));
+
+  const refresh = useCallback(async () => {
+    const res = /** @type {any} */ (await invoke('listBaselines'));
+    setData(res);
+  }, []);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const freeze = async () => {
+    setBusy('create');
+    setMsg(null);
+    const res = /** @type {any} */ (await invoke('createBaseline', { label, fixVersion: fixVersion || undefined }));
+    setBusy('');
+    if (res.ok) {
+      setLabel('');
+      setMsg({ appearance: 'success', text: `Baseline "${res.data.label}" frozen: ${res.data.items} items, sealed ${res.data.contentHash.slice(0, 12)}…` });
+      refresh();
+    } else setMsg({ appearance: 'error', text: res.error });
+  };
+  const publish = async (id) => {
+    setBusy(id);
+    setMsg(null);
+    const res = /** @type {any} */ (await invoke('publishBaseline', { id, spaceId: space && space.value }));
+    setBusy('');
+    if (res.ok) {
+      setMsg({ appearance: 'success', text: `Published to Confluence: ${res.data.title}` });
+      refresh();
+    } else setMsg({ appearance: 'error', text: res.error });
+  };
+  const view = async (id) => {
+    if (opened && opened.id === id) return setOpened(null);
+    setBusy(`v${id}`);
+    const res = /** @type {any} */ (await invoke('getBaseline', { id }));
+    setBusy('');
+    if (res.ok) setOpened(res.data);
+    else setMsg({ appearance: 'error', text: res.error });
+  };
+
+  const list = data && data.ok ? data.data.baselines : [];
+  const conf = data && data.ok ? data.data.confluence : { available: false };
+  const spaceOptions = (conf.spaces || []).map((s) => ({ label: `${s.name} (${s.key})`, value: s.id }));
+
+  return (
+    <Stack space="space.150">
+      <Stack space="space.050">
+        <Heading size="medium">Release baselines</Heading>
+        <Text color="color.text.subtle">
+          Freeze the safety case for a release: verdict, health calculation, matrix, every finding and every sign-off, sealed with SHA-256 and chained to the previous baseline, so later edits in Jira cannot silently change what was released.
+        </Text>
+      </Stack>
+      <Inline space="space.100" alignBlock="end" shouldWrap>
+        <Stack space="space.050">
+          <Label labelFor="baselineLabel">{fixVersion ? `Baseline name (release ${fixVersion})` : 'Baseline name (whole project)'}</Label>
+          <Textfield id="baselineLabel" value={label} placeholder="e.g. AEB 2.3 release candidate" onChange={(e) => setLabel(e.target.value)} />
+        </Stack>
+        <Button appearance="primary" onClick={freeze} isDisabled={busy === 'create' || !label.trim()}>
+          {busy === 'create' ? 'Freezing…' : 'Freeze baseline'}
+        </Button>
+        {conf.available && spaceOptions.length ? (
+          <Stack space="space.050">
+            <Label labelFor="confSpace">Confluence space for publishing</Label>
+            <Select inputId="confSpace" options={spaceOptions} value={space} onChange={(v) => setSpace(v)} placeholder="Choose a space" />
+          </Stack>
+        ) : null}
+      </Inline>
+      {!data ? <Spinner size="small" /> : null}
+      {data && !conf.available ? (
+        <Text size="small" color="color.text.subtle">
+          Confluence is not available on this site, so baselines are kept in Jira app storage. On a site with Confluence, each baseline can be published as an auditor-ready page.
+        </Text>
+      ) : null}
+      {msg ? (
+        <SectionMessage appearance={msg.appearance}>
+          <Text>{msg.text}</Text>
+        </SectionMessage>
+      ) : null}
+      {list.length ? (
+        <DynamicTable
+          head={{
+            cells: [
+              { key: 'n', content: 'Baseline' },
+              { key: 'v', content: 'Verdict then' },
+              { key: 'd', content: 'Since then' },
+              { key: 's', content: 'Seal (SHA-256)' },
+              { key: 'x', content: '' },
+            ],
+          }}
+          rows={list.map((b) => {
+            const [app, txt] = VERDICT_SHORT[b.verdict] || VERDICT_SHORT.NO_DATA;
+            const sameScope = (b.fixVersion || null) === (fixVersion || null);
+            const dBlock = current.blockers - b.blockers;
+            const dScore = current.score - b.score;
+            return {
+              key: b.id,
+              cells: [
+                {
+                  key: 'n',
+                  content: (
+                    <Stack space="space.0">
+                      <Text>
+                        <Strong>{b.label}</Strong>
+                      </Text>
+                      <Text size="small" color="color.text.subtle">{`${b.fixVersion ? `Release ${b.fixVersion} · ` : ''}${b.createdAt.slice(0, 16).replace('T', ' ')} UTC by ${b.createdByName || 'unknown'} · ${b.items} items`}</Text>
+                    </Stack>
+                  ),
+                },
+                {
+                  key: 'v',
+                  content: (
+                    <Inline space="space.050" alignBlock="center">
+                      <Lozenge appearance={app} isBold>{txt}</Lozenge>
+                      <Text size="small">{`${plural(b.blockers, 'blocker')}, health ${b.score}`}</Text>
+                    </Inline>
+                  ),
+                },
+                {
+                  key: 'd',
+                  content: sameScope ? (
+                    <Text size="small">{dBlock === 0 && dScore === 0 ? 'No change' : `${dBlock > 0 ? '+' : ''}${dBlock} blockers, health ${dScore > 0 ? '+' : ''}${dScore}`}</Text>
+                  ) : (
+                    <Text size="small" color="color.text.subtlest">Other scope</Text>
+                  ),
+                },
+                { key: 's', content: <Text size="small">{`${b.contentHash.slice(0, 12)}…`}</Text> },
+                {
+                  key: 'x',
+                  content: (
+                    <Inline space="space.050" alignBlock="center" shouldWrap>
+                      <Button appearance="subtle" onClick={() => view(b.id)} isDisabled={busy === `v${b.id}`}>
+                        {opened && opened.id === b.id ? 'Close' : 'Verify & view'}
+                      </Button>
+                      {b.confluenceUrl ? (
+                        <Link href={b.confluenceUrl} openNewTab>
+                          Confluence page
+                        </Link>
+                      ) : conf.available ? (
+                        <Button onClick={() => publish(b.id)} isDisabled={!space || busy === b.id}>
+                          {busy === b.id ? 'Publishing…' : 'Publish to Confluence'}
+                        </Button>
+                      ) : null}
+                    </Inline>
+                  ),
+                },
+              ],
+            };
+          })}
+        />
+      ) : data ? (
+        <Text size="small" color="color.text.subtle">No baselines yet.</Text>
+      ) : null}
+      {opened ? <BaselineDetail b={opened} /> : null}
+    </Stack>
+  );
+};
+
+const BaselineDetail = ({ b }) => (
+  <SectionMessage appearance={b.sealIntact ? 'success' : 'error'} title={b.sealIntact ? `Seal verified: "${b.label}" is unchanged since it was frozen` : `Seal BROKEN: "${b.label}" was modified after it was frozen`}>
+    <Stack space="space.100">
+      <Text>{`${(VERDICT_SHORT[b.verdict] || VERDICT_SHORT.NO_DATA)[1]}: ${b.verdictReason}`}</Text>
+      <Text size="small">{`Health ${b.score}/100 (${b.scoreBreakdown.earned}/${b.scoreBreakdown.possible} points = ${b.scoreBreakdown.weightedCoverage}%, minus ${b.scoreBreakdown.blockerPenalty}). ${plural(b.findings.length, 'finding')}; tests passed / failed / suspect / pending: ${b.tests.passed} / ${b.tests.failed} / ${b.tests.suspect} / ${b.tests.pending}.`}</Text>
+      <Text size="small">
+        {`Sign-offs: ${b.signOffs.map((s) => `${s.key} ${s.decision === 'NONE' ? 'none' : s.decision.replace(/_/g, ' ').toLowerCase()}${s.stale ? ' (stale)' : ''}`).join(', ') || 'none'}.`}
+      </Text>
+      <Text size="small" color="color.text.subtle">{`SHA-256 ${b.contentHash} · previous ${b.prevBaselineHash === 'GENESIS' ? 'none (first baseline)' : `${b.prevBaselineHash.slice(0, 12)}…`}`}</Text>
+    </Stack>
+  </SectionMessage>
+);
 
 ForgeReconciler.render(
   <React.StrictMode>

@@ -118,6 +118,32 @@ export async function getDevelopmentEvidence(cloudId, issueId) {
   }
 }
 
+const BUILD_QUERIES = [
+  `query safetythread_builds($workItemAri: ID!) {
+    jiraWorkItemDevelopmentArtifacts(id: $workItemAri, first: 50) {
+      edges { node { __typename ... on ExternalBuild { id displayName state lastUpdated url } } }
+    }
+  }`,
+];
+
+/**
+ * CI builds linked to a work item, with state and timestamp: a passing build
+ * newer than an upstream change is objective re-verification evidence for a
+ * suspect test. Runs as the signed-in user (the Teamwork Graph is user-scoped).
+ */
+export async function getBuildEvidence(cloudId, issueId) {
+  if (!cloudId || !issueId) return { available: false, builds: [] };
+  try {
+    const json = await firstWorking(BUILD_QUERIES, { workItemAri: issueAri(cloudId, issueId) });
+    const builds = edgesOf(json.data && json.data.jiraWorkItemDevelopmentArtifacts)
+      .filter((n) => n.__typename === 'ExternalBuild' && n.lastUpdated)
+      .map((b) => ({ id: b.id || null, name: b.displayName || 'Build', state: String(b.state || '').toUpperCase(), at: b.lastUpdated, url: b.url || null }));
+    return { available: true, builds };
+  } catch (e) {
+    return { available: false, builds: [], reason: String(e.message || e).slice(0, 300) };
+  }
+}
+
 export async function getGoals(cloudId, issueId) {
   if (!cloudId || !issueId) return { available: false, goals: [] };
   try {

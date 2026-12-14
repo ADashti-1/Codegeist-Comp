@@ -60,22 +60,32 @@ const SEVERITY = Object.freeze({ BLOCKER: 'blocker', MAJOR: 'major', MINOR: 'min
 const SUSPECT_LABEL = 'fusa-suspect';
 
 /**
- * Where each rule comes from in ISO 26262:2018 (part and clause), so a finding
- * can be traced back to the obligation an assessor will check.
+ * Where each rule comes from in ISO 26262:2018 (2nd edition), so a finding can
+ * be traced back to the obligation an assessor will check. Clause numbers and
+ * titles checked against the published tables of contents of Parts 3, 4, 8, 9.
  */
 const RULE_REFS = Object.freeze({
-  'HAZ-001': 'ISO 26262-3 cl. 6 (HARA: safety goals for hazardous events)',
-  'SG-001': 'ISO 26262-3 cl. 6 (ASIL determination)',
-  'SG-002': 'ISO 26262-3 cl. 7 (functional safety concept)',
-  'FSR-001': 'ISO 26262-4 cl. 6 (technical safety concept)',
-  'TSR-001': 'ISO 26262-8 cl. 6 (traceability of safety requirements)',
-  'IMPL-001': 'ISO 26262-8 cl. 6 (traceability of safety requirements)',
-  'IMPL-002': 'ISO 26262-8 cl. 9 (verification)',
-  'VER-001': 'ISO 26262-8 cl. 9 (verification)',
-  'VER-002': 'ISO 26262-8 cl. 9 (verification)',
-  'VER-003': 'ISO 26262-8 cl. 9 (verification)',
-  'VER-004': 'ISO 26262-8 cl. 8 (change management: re-verification)',
-  'ASIL-001': 'ISO 26262-9 cl. 5 (ASIL decomposition)',
+  'HAZ-001': 'ISO 26262-3:2018, 6.4.4 (determination of safety goals)',
+  'SG-001': 'ISO 26262-3:2018, 6.4.3–6.4.4 (classification of hazardous events; ASIL of the safety goal)',
+  'SG-002': 'ISO 26262-3:2018, 7.4.2 (derivation of functional safety requirements)',
+  'FSR-001': 'ISO 26262-4:2018, 6.4.1 (specification of the technical safety requirements)',
+  'TSR-001': 'ISO 26262-8:2018, 6.4.3 (management of safety requirements: traceability)',
+  'IMPL-001': 'ISO 26262-8:2018, 6.4.3 (management of safety requirements: traceability)',
+  'IMPL-002': 'ISO 26262-8:2018, 9.4.3 (verification execution and evaluation)',
+  'VER-001': 'ISO 26262-8:2018, clause 9 (verification)',
+  'VER-002': 'ISO 26262-8:2018, 9.4.3 (verification execution and evaluation)',
+  'VER-003': 'ISO 26262-8:2018, 9.4.3 (verification execution and evaluation)',
+  'VER-004': 'ISO 26262-8:2018, clause 8 (change management)',
+  'ASIL-001': 'ISO 26262-9:2018, clause 5 (requirements decomposition with respect to ASIL tailoring)',
+  'ASIL-002': 'ISO 26262-9:2018, clause 5 (decomposition schemes); clause 7 (analysis of dependent failures)',
+});
+
+/** Valid ASIL decomposition schemes (ISO 26262-9:2018 clause 5), notation X(parent). */
+const DECOMPOSITION_SCHEMES = Object.freeze({
+  D: 'C(D) + A(D), B(D) + B(D), or D(D) + QM(D)',
+  C: 'B(C) + A(C), or C(C) + QM(C)',
+  B: 'A(B) + A(B), or B(B) + QM(B)',
+  A: 'A(A) + QM(A)',
 });
 
 /**
@@ -325,7 +335,7 @@ function findGaps(graph) {
           highAsil(n) ? SEVERITY.BLOCKER : SEVERITY.MAJOR,
           n,
           `Verification is suspect: ${tests.filter((t) => t.suspect).map((t) => t.key).join(', ')} passed before an upstream change.`,
-          'Re-run the suspect test(s) against the changed requirement and move them to Done again.',
+          'Re-run the suspect test(s) against the changed requirement and record the result with its evidence (report or build) in the SafetyThread panel.',
         );
       } else if (highAsil(n) && !tests.some(isPassedTest)) {
         add('VER-003', SEVERITY.MAJOR, n, 'No passed verification yet for an ASIL C/D requirement.', 'Execute the linked tests and move them to Done.');
@@ -334,8 +344,38 @@ function findGaps(graph) {
 
     // ASIL inheritance: a refining element must not have a lower ASIL than its
     // parent unless decomposition is explicitly declared.
-    if (n.explicitAsil && n.inheritedAsil && ASIL_RANK[n.explicitAsil] < ASIL_RANK[n.inheritedAsil] && !n.decomposed && n.level !== LEVELS.VERIFICATION) {
-      add('ASIL-001', SEVERITY.BLOCKER, n, `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without declared decomposition.`, `Raise to asil-${n.inheritedAsil.toLowerCase()} or document an ASIL decomposition and add the asil-decomposed label.`);
+    const downgraded = n.explicitAsil && n.inheritedAsil && ASIL_RANK[n.explicitAsil] < ASIL_RANK[n.inheritedAsil] && n.level !== LEVELS.VERIFICATION;
+    if (downgraded && !n.decomposed) {
+      add(
+        'ASIL-001',
+        SEVERITY.BLOCKER,
+        n,
+        `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without a declared decomposition.`,
+        `Raise to asil-${n.inheritedAsil.toLowerCase()}, or justify it as an ASIL decomposition: label it asil-decomposed and add the redundant, independent partner requirement (valid schemes for ${n.inheritedAsil}: ${DECOMPOSITION_SCHEMES[n.inheritedAsil]}).`,
+      );
+    }
+    // A declared decomposition is only valid with a redundant partner that completes a scheme.
+    if (downgraded && n.decomposed) {
+      const target = ASIL_RANK[n.inheritedAsil];
+      const partners = new Map();
+      for (const p of graph.parents.get(n.key)) {
+        for (const c of graph.children.get(p)) {
+          const cn = graph.nodes.get(c);
+          if (cn.key !== n.key && cn.level === n.level && cn.decomposed) partners.set(cn.key, cn);
+        }
+      }
+      const own = ASIL_RANK[n.explicitAsil];
+      const valid = [...partners.values()].some((m) => own + ASIL_RANK[m.explicitAsil || m.asil || 'QM'] >= target);
+      if (!valid) {
+        const needed = RANK_ASIL[Math.max(0, target - own)];
+        add(
+          'ASIL-002',
+          SEVERITY.BLOCKER,
+          n,
+          `Incomplete ASIL decomposition: ${n.explicitAsil}(${n.inheritedAsil}) has no redundant partner requirement that completes an ASIL ${n.inheritedAsil} scheme.`,
+          `Link a redundant requirement under the same parent, labelled asil-decomposed with ASIL ${needed}(${n.inheritedAsil}) or higher (valid schemes: ${DECOMPOSITION_SCHEMES[n.inheritedAsil]}), and show the two are sufficiently independent with a dependent failure analysis.`,
+        );
+      }
     }
 
     // Done implementation whose verification is not passed.
@@ -357,7 +397,15 @@ function findGaps(graph) {
 
 /**
  * Release / safety-case readiness for a set of issues.
- * Score = ASIL-weighted share of trace obligations met, minus blocker penalty.
+ *
+ * The VERDICT never depends on the score: any open blocker means NOT_READY,
+ * otherwise any major means CONDITIONAL, otherwise READY.
+ *
+ * The score is a secondary "traceability health" indicator, fully explained by
+ * scoreBreakdown: every non-test safety item carries an ASIL weight
+ * (QM 0.5, A 1, B 2, C 3, D 4); a clean item earns its full weight, an item with
+ * only major findings half, an item with a blocker nothing. Health = earned /
+ * possible weight, minus 3 points per open blocker (capped at 30).
  */
 function assessReadiness(graph) {
   const gaps = findGaps(graph);
@@ -370,35 +418,70 @@ function assessReadiness(graph) {
   let met = 0;
   const countsByLevel = {};
   const asilDistribution = { QM: 0, A: 0, B: 0, C: 0, D: 0, Unassigned: 0 };
+  const rowsByAsil = {};
   for (const n of graph.nodes.values()) {
     const name = LEVEL_NAMES[n.level];
     countsByLevel[name] = (countsByLevel[name] || 0) + 1;
     if (n.level !== LEVELS.VERIFICATION) asilDistribution[n.asil || 'Unassigned'] += 1;
     if (n.level === LEVELS.VERIFICATION) continue;
-    const w = ASIL_WEIGHT[n.asil || 'QM'];
+    const a = n.asil || 'QM';
+    const w = ASIL_WEIGHT[a];
+    const row = rowsByAsil[a] || (rowsByAsil[a] = { asil: a, weight: w, items: 0, clean: 0, majorOnly: 0, blocked: 0, possible: 0, earned: 0 });
+    row.items += 1;
+    row.possible += w;
     total += w;
     const g = byKey.get(n.key) || [];
-    if (g.length === 0) met += w;
-    else if (!g.some((x) => x.severity === SEVERITY.BLOCKER)) met += w * 0.5;
+    if (g.length === 0) {
+      met += w;
+      row.clean += 1;
+      row.earned += w;
+    } else if (!g.some((x) => x.severity === SEVERITY.BLOCKER)) {
+      met += w * 0.5;
+      row.majorOnly += 1;
+      row.earned += w * 0.5;
+    } else {
+      row.blocked += 1;
+    }
   }
   const coverage = total === 0 ? 0 : met / total;
   const blockers = gaps.filter((g) => g.severity === SEVERITY.BLOCKER).length;
   const majors = gaps.filter((g) => g.severity === SEVERITY.MAJOR).length;
-  const score = Math.max(0, Math.round(coverage * 100 - Math.min(30, blockers * 3)));
+  const blockerPenalty = Math.min(30, blockers * 3);
+  const score = Math.max(0, Math.round(coverage * 100 - blockerPenalty));
+  const scoreBreakdown = {
+    rows: ['D', 'C', 'B', 'A', 'QM'].filter((a) => rowsByAsil[a]).map((a) => rowsByAsil[a]),
+    possible: total,
+    earned: met,
+    weightedCoverage: Math.round(coverage * 100),
+    blockerPenalty,
+    score,
+  };
 
   const requirements = [...graph.nodes.values()].filter((n) => n.level === LEVELS.FSR || n.level === LEVELS.TSR);
   const verified = requirements.filter((r) => descendants(graph, r.key).some(isPassedTest)).length;
   const tests = [...graph.nodes.values()].filter((n) => n.level === LEVELS.VERIFICATION);
 
   let verdict;
-  if (graph.nodes.size === 0) verdict = 'NO_DATA';
-  else if (blockers > 0) verdict = 'NOT_READY';
-  else if (majors > 0) verdict = 'CONDITIONAL';
-  else verdict = 'READY';
+  let verdictReason;
+  if (graph.nodes.size === 0) {
+    verdict = 'NO_DATA';
+    verdictReason = 'No safety items in scope.';
+  } else if (blockers > 0) {
+    verdict = 'NOT_READY';
+    verdictReason = `${blockers} blocking finding${blockers === 1 ? '' : 's'} open. Any blocker means not ready, whatever the health score.`;
+  } else if (majors > 0) {
+    verdict = 'CONDITIONAL';
+    verdictReason = `No blockers, but ${majors} major finding${majors === 1 ? '' : 's'} need a documented disposition before release.`;
+  } else {
+    verdict = 'READY';
+    verdictReason = 'No blocking or major findings: every safety item is traced and verified.';
+  }
 
   return {
     score,
+    scoreBreakdown,
     verdict,
+    verdictReason,
     blockers,
     majors,
     totalItems: graph.nodes.size,
@@ -470,6 +553,7 @@ function analyzeImpact(graph, key) {
     levelShort: LEVEL_SHORT[n.level],
     asil: n.asil || null,
     asilSource: n.asilSource,
+    decomposedFrom: decomposedFrom(n),
     highestAsil: highest || 'QM',
     riskLevel,
     blastRadius,
@@ -485,8 +569,37 @@ function analyzeImpact(graph, key) {
   };
 }
 
+/** ISO notation for a decomposed ASIL: "A(B)" = ASIL A decomposed from ASIL B. */
+function decomposedFrom(n) {
+  return n.decomposed && n.explicitAsil && n.inheritedAsil && n.explicitAsil !== n.inheritedAsil ? n.inheritedAsil : null;
+}
+
 function brief(n) {
-  return { key: n.key, summary: n.summary, level: LEVEL_NAMES[n.level], levelShort: LEVEL_SHORT[n.level], asil: n.asil || null, status: n.status, statusCategory: n.statusCategory };
+  return {
+    key: n.key,
+    summary: n.summary,
+    level: LEVEL_NAMES[n.level],
+    levelShort: LEVEL_SHORT[n.level],
+    asil: n.asil || null,
+    decomposedFrom: decomposedFrom(n),
+    status: n.status,
+    statusCategory: n.statusCategory,
+  };
+}
+
+/**
+ * Canonical text of what an approval was based on: the item and everything
+ * upstream of it (key, level, ASIL, decomposition, wording, links up).
+ * Status and test results are excluded: progressing work does not invalidate
+ * an impact analysis, but changing what was analysed does.
+ */
+function threadFingerprint(graph, key) {
+  const n = graph.nodes.get(key);
+  if (!n) return null;
+  const items = [n, ...ancestors(graph, key)].sort((a, b) => a.key.localeCompare(b.key));
+  return items
+    .map((i) => [i.key, LEVEL_SHORT[i.level], i.explicitAsil || '-', i.decomposed ? 'dec' : '', i.summary, [...graph.parents.get(i.key)].sort().join(',')].join('|'))
+    .join('\n');
 }
 
 /** Upstream+downstream chain of an item, grouped by level (for the issue panel). */
@@ -587,6 +700,8 @@ module.exports = {
   LEVELS,
   SUSPECT_LABEL,
   RULE_REFS,
+  DECOMPOSITION_SCHEMES,
+  threadFingerprint,
   materialChanges,
   suspectTargets,
   testResult,

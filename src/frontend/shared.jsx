@@ -4,9 +4,13 @@ import { Lozenge, Link, Inline, Text, Box, xcss } from '@forge/react';
 export const asilAppearance = (asil) =>
   asil === 'D' || asil === 'C' ? 'removed' : asil === 'B' || asil === 'A' ? 'moved' : 'default';
 
-export const AsilLozenge = ({ asil }) => (
+/** ISO 26262-9 notation for a decomposed ASIL: "ASIL A(B)" = A, decomposed from B. */
+export const asilText = (asil, decomposedFrom = null) =>
+  asil ? (asil === 'QM' ? (decomposedFrom ? `QM(${decomposedFrom})` : 'QM') : `ASIL ${asil}${decomposedFrom ? `(${decomposedFrom})` : ''}`) : 'No ASIL';
+
+export const AsilLozenge = ({ asil, decomposedFrom = null }) => (
   <Lozenge appearance={asilAppearance(asil)} isBold={asil === 'D' || asil === 'C'}>
-    {asil ? (asil === 'QM' ? 'QM' : `ASIL ${asil}`) : 'No ASIL'}
+    {asilText(asil, decomposedFrom)}
   </Lozenge>
 );
 
@@ -33,7 +37,7 @@ export const ItemLine = ({ item }) => (
     <Lozenge>{item.levelShort || item.level}</Lozenge>
     <IssueLink issueKey={item.key} />
     <Text>{item.summary}</Text>
-    {item.asil ? <AsilLozenge asil={item.asil} /> : null}
+    {item.asil ? <AsilLozenge asil={item.asil} decomposedFrom={item.decomposedFrom} /> : null}
   </Inline>
 );
 

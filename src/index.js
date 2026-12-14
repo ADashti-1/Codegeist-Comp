@@ -35,7 +35,46 @@ resolver.define(
       issueKey: context.extension.issue.key,
       decision: payload.decision,
       rationale: payload.rationale,
+      usedDraft: payload.usedDraft,
     }),
+  ),
+);
+
+resolver.define(
+  'recordReverification',
+  wrap(async ({ payload, context }) =>
+    safety.recordReverification({
+      issueKey: context.extension.issue.key,
+      result: payload && payload.result,
+      evidence: payload && payload.evidence,
+      notes: payload && payload.notes,
+      buildId: payload && payload.buildId,
+      cloudId: context.cloudId,
+    }),
+  ),
+);
+
+resolver.define(
+  'listBaselines',
+  wrap(async ({ context }) => safety.listBaselines({ projectKey: context.extension.project.key })),
+);
+
+resolver.define(
+  'createBaseline',
+  wrap(async ({ payload, context }) =>
+    safety.createBaseline({ projectKey: context.extension.project.key, fixVersion: payload && payload.fixVersion, label: payload && payload.label }),
+  ),
+);
+
+resolver.define(
+  'getBaseline',
+  wrap(async ({ payload, context }) => safety.getBaseline({ projectKey: context.extension.project.key, id: payload && payload.id })),
+);
+
+resolver.define(
+  'publishBaseline',
+  wrap(async ({ payload, context }) =>
+    safety.publishBaseline({ projectKey: context.extension.project.key, id: payload && payload.id, spaceId: payload && payload.spaceId }),
   ),
 );
 
@@ -52,6 +91,7 @@ resolver.define(
       level: payload && payload.level,
       asil: payload && payload.asil,
       traceTo: payload && payload.traceTo,
+      decomposed: payload && typeof payload.decomposed === 'boolean' ? payload.decomposed : undefined,
     }),
   ),
 );
@@ -98,6 +138,7 @@ const compactImpact = (impact) =>
         issue: `${impact.key} ${impact.summary}`,
         lifecycleLevel: impact.level,
         asil: impact.asil,
+        asilDecomposedFrom: impact.decomposedFrom || undefined,
         asilSource: impact.asilSource,
         highestAsilInThread: impact.highestAsil,
         riskLevel: impact.riskLevel,
@@ -160,7 +201,9 @@ export const assessReleaseReadinessAction = actionWrap(async (payload) => {
     projectKey: r.projectKey,
     fixVersion: r.fixVersion,
     verdict: r.verdict,
-    readinessScore: r.score,
+    verdictReason: r.verdictReason,
+    traceabilityHealthScore: r.score,
+    howTheScoreIsCalculated: `ASIL-weighted share of safety items without findings (QM 0.5, A 1, B 2, C 3, D 4; items with only major findings count half, items with a blocker count zero) = ${r.scoreBreakdown.weightedCoverage}%, minus ${r.scoreBreakdown.blockerPenalty} (3 per blocker, max 30). The verdict depends only on open findings, never on the score.`,
     blockers: r.blockers,
     majors: r.majors,
     verificationCoverage: `${r.verificationCoverage}% of ${r.requirementCount} safety requirements have a passed test`,
@@ -182,11 +225,20 @@ export const getSafetyEvidenceAction = actionWrap(async (payload, context) => {
   return { issue: issueKey, asil: impact.inSafetyScope ? impact.highestAsil : null, developmentEvidence: evidence, linkedGoals: goals };
 });
 
-export const recordImpactAnalysisAction = actionWrap(async (payload, context) => {
+/**
+ * The agent drafts; people decide. This action stores a draft rationale for
+ * the human signer and deliberately has no decision input.
+ */
+export const draftImpactAnalysisAction = actionWrap(async (payload) => {
   const issueKey = payload.issueKey || ctxIssueKey(payload);
-  if (!issueKey) throw new UserError('Which issue should the impact analysis be recorded on?');
-  const r = await safety.recordImpactAnalysis({ issueKey, decision: payload.decision, rationale: payload.rationale });
-  return { recorded: true, issue: r.issueKey, decision: r.record.decision, at: r.record.at, note: 'Saved to the SafetyThread audit trail and posted as a Jira comment.' };
+  if (!issueKey) throw new UserError('Which issue is the impact analysis draft for?');
+  const r = await safety.saveImpactDraft({ issueKey, draft: payload.draft });
+  return {
+    savedAsDraft: true,
+    issue: r.issueKey,
+    highestAsil: r.highestAsil,
+    note: 'Draft saved. It is NOT a decision: a person must review and edit it, choose Approved / Approved with conditions / Rejected and sign in the Sign-off tab of the SafetyThread panel. SafetyThread never lets AI approve a safety decision.',
+  };
 });
 
 /* -------------------------------------------------------------------------- */
@@ -196,7 +248,7 @@ export const recordImpactAnalysisAction = actionWrap(async (payload, context) =>
 export const onIssueUpdated = async (event) => {
   try {
     const r = await safety.handleIssueUpdated(event);
-    if (r.flagged || r.cleared) console.log('SafetyThread suspect links', JSON.stringify(r));
+    if (r.flagged || r.cleared || r.kept) console.log('SafetyThread suspect links', JSON.stringify(r));
     return r;
   } catch (e) {
     // Never throw from a trigger: Jira would retry and could flag twice.

@@ -170,6 +170,87 @@ test('a suspect test is not evidence: VER-004 fires and readiness drops', () => 
   assert.ok(m.suspectTargets(g, keyFor('FSR-1')).length === 0, 'already suspect tests are not flagged twice');
 });
 
-test('every finding carries an ISO 26262 reference', () => {
-  for (const gap of m.assessReadiness(graph()).gaps) assert.match(gap.ref, /^ISO 26262-\d/);
+test('every finding carries an ISO 26262:2018 part and clause reference', () => {
+  for (const gap of m.assessReadiness(graph()).gaps) assert.match(gap.ref, /^ISO 26262-\d:2018, (\d+\.\d+\.\d+|clause \d+)/);
+  for (const ref of Object.values(m.RULE_REFS)) assert.match(ref, /^ISO 26262-[2-9]:2018, /);
+});
+
+/* --------------------------- ASIL decomposition --------------------------- */
+
+const mkDone = (key, labels, links) => ({ key, fields: { summary: key, labels, status: { name: 'Done', statusCategory: { key: 'done' } }, issuelinks: links.map((k) => ({ type: { name: 'Relates' }, outwardIssue: { key: k } })) } });
+/** A goal of ASIL `goal` with two FSRs under it, each { asil, decomposed }. */
+const decompositionCase = (goal, a, b) =>
+  m.buildGraph([
+    mkDone('D-1', ['fusa-safety-goal', `asil-${goal.toLowerCase()}`], ['D-2', 'D-3']),
+    mkDone('D-2', ['fusa-fsr', `asil-${a.asil.toLowerCase()}`, ...(a.decomposed ? ['asil-decomposed'] : [])], ['D-1']),
+    mkDone('D-3', ['fusa-fsr', `asil-${b.asil.toLowerCase()}`, ...(b.decomposed ? ['asil-decomposed'] : [])], ['D-1']),
+  ]);
+const asilRules = (g) => m.findGaps(g).filter((x) => x.ruleId.startsWith('ASIL-')).map((x) => `${x.ruleId} ${x.key}`);
+
+test('ASIL decomposition: valid ISO 26262-9 schemes raise no ASIL finding and read as A(B)', () => {
+  const b = decompositionCase('B', { asil: 'A', decomposed: true }, { asil: 'A', decomposed: true });
+  assert.deepEqual(asilRules(b), []);
+  assert.equal(m.analyzeImpact(b, 'D-2').decomposedFrom, 'B');
+  assert.deepEqual(asilRules(decompositionCase('D', { asil: 'C', decomposed: true }, { asil: 'A', decomposed: true })), []);
+  assert.deepEqual(asilRules(decompositionCase('D', { asil: 'B', decomposed: true }, { asil: 'B', decomposed: true })), []);
+  assert.deepEqual(asilRules(decompositionCase('C', { asil: 'C', decomposed: true }, { asil: 'QM', decomposed: true })), []);
+  assert.match(m.DECOMPOSITION_SCHEMES.D, /C\(D\) \+ A\(D\)/);
+});
+
+test('ASIL decomposition: missing or too weak partner is ASIL-002; undeclared downgrade stays ASIL-001', () => {
+  // A(B) alone: the partner is not declared as decomposed.
+  const lone = decompositionCase('B', { asil: 'A', decomposed: true }, { asil: 'B', decomposed: false });
+  const g2 = m.findGaps(lone).find((x) => x.ruleId === 'ASIL-002');
+  assert.equal(g2.key, 'D-2');
+  assert.equal(g2.severity, 'blocker');
+  assert.match(g2.fix, /ASIL A\(B\)/);
+  assert.match(g2.ref, /ISO 26262-9:2018, clause 5/);
+  // D decomposed into B(D) + A(D): ranks 2 + 1 do not reach D (4).
+  const weak = decompositionCase('D', { asil: 'B', decomposed: true }, { asil: 'A', decomposed: true });
+  assert.deepEqual(asilRules(weak).sort(), ['ASIL-002 D-2', 'ASIL-002 D-3']);
+  // No declaration at all is the original downgrade blocker.
+  const silent = decompositionCase('C', { asil: 'A', decomposed: false }, { asil: 'C', decomposed: false });
+  assert.deepEqual(asilRules(silent), ['ASIL-001 D-2']);
+});
+
+/* ------------------------ explainable health score ------------------------ */
+
+test('the health score is fully explained by its breakdown; the verdict follows blockers only', () => {
+  const r = m.assessReadiness(graph());
+  const b = r.scoreBreakdown;
+  assert.equal(b.possible, b.rows.reduce((s, x) => s + x.possible, 0));
+  assert.equal(b.earned, b.rows.reduce((s, x) => s + x.earned, 0));
+  for (const row of b.rows) assert.equal(row.items, row.clean + row.majorOnly + row.blocked);
+  assert.equal(b.weightedCoverage, Math.round((b.earned / b.possible) * 100));
+  assert.equal(b.blockerPenalty, Math.min(30, r.blockers * 3));
+  assert.equal(r.score, Math.max(0, Math.round((b.earned / b.possible) * 100 - b.blockerPenalty)));
+  // Hazards and the untraced hotfix carry no ASIL of their own: they are weighted as QM.
+  assert.deepEqual(b.rows.map((x) => x.asil), ['D', 'B', 'A', 'QM']);
+  assert.equal(r.verdict, 'NOT_READY');
+  assert.match(r.verdictReason, /blocking finding.*whatever the health score/);
+
+  // A high score cannot hide a blocker: one ASIL downgrade among many clean items is still NOT_READY.
+  const many = [mkDone('H-1', ['fusa-safety-goal', 'asil-a'], [])];
+  for (let i = 2; i <= 30; i += 1) many.push(mkDone(`H-${i}`, ['fusa-hazard'], ['H-1']));
+  many[0].fields.issuelinks = many.slice(1).map((x) => ({ type: { name: 'Relates' }, outwardIssue: { key: x.key } }));
+  const g = m.buildGraph([...many, mkDone('H-99', ['fusa-fsr', 'asil-qm'], ['H-1'])]);
+  const hi = m.assessReadiness(g);
+  assert.ok(hi.blockers >= 1);
+  assert.equal(hi.verdict, 'NOT_READY');
+});
+
+/* --------------------------- thread fingerprint --------------------------- */
+
+test('thread fingerprint changes with the item or anything upstream, not with status or tests', () => {
+  const issues = demoAsIssues('AEB');
+  const fp = (list) => m.threadFingerprint(m.buildGraph(list), keyFor('IMPL-2'));
+  const base = fp(issues);
+  assert.ok(base.includes(keyFor('SG-1')));
+  const edit = (ref, f) => issues.map((i) => (i.key === keyFor(ref) ? { ...i, fields: f({ ...i.fields }) } : i));
+  assert.notEqual(fp(edit('FSR-2', (x) => ({ ...x, summary: `${x.summary} (changed)` }))), base);
+  assert.equal(fp(edit('FSR-1', (x) => ({ ...x, summary: `${x.summary} (changed)` }))), base, 'a different branch does not matter');
+  assert.notEqual(fp(edit('IMPL-2', (x) => ({ ...x, labels: [...x.labels, 'asil-b'] }))), base);
+  assert.equal(fp(edit('IMPL-2', (x) => ({ ...x, status: { name: 'Done', statusCategory: { key: 'done' } } }))), base);
+  assert.equal(fp(edit('TEST-2', (x) => ({ ...x, labels: x.labels.filter((l) => l !== 'test-failed') }))), base);
+  assert.equal(m.threadFingerprint(m.buildGraph(issues), 'AEB-999'), null);
 });

@@ -60,24 +60,31 @@ export async function searchIssues(jql, { as = 'user', limit = MAX_ISSUES } = {}
   return out.slice(0, limit);
 }
 
-async function fetchByKeys(keys, as) {
-  const out = [];
-  const list = [...keys];
-  for (let i = 0; i < list.length; i += 50) {
-    const chunk = list.slice(i, i + 50).filter((k) => KEY_RE.test(k));
-    if (!chunk.length) continue;
-    try {
-      out.push(...(await searchIssues(`key in (${chunk.join(',')})`, { as, limit: 100 })));
-    } catch (e) {
-      // JQL rejects the whole query if one key is unknown/inaccessible: fall back to one-by-one.
-      for (const k of chunk) {
-        try {
-          out.push(await getIssue(k, { as }));
-        } catch (_) {
-          /* not visible to this user: skip */
-        }
+async function fetchChunk(chunk, as) {
+  try {
+    return await searchIssues(`key in (${chunk.join(',')})`, { as, limit: 100 });
+  } catch (e) {
+    // JQL rejects the whole query if one key is unknown/inaccessible: fall back to one-by-one.
+    const out = [];
+    for (const k of chunk) {
+      try {
+        out.push(await getIssue(k, { as }));
+      } catch (_) {
+        /* not visible to this user: skip */
       }
     }
+    return out;
+  }
+}
+
+/** Fetches issues by key in batches of 50, up to 5 batches at a time. */
+async function fetchByKeys(keys, as) {
+  const list = [...keys].filter((k) => KEY_RE.test(k));
+  const chunks = [];
+  for (let i = 0; i < list.length; i += 50) chunks.push(list.slice(i, i + 50));
+  const out = [];
+  for (let i = 0; i < chunks.length; i += 5) {
+    for (const part of await Promise.all(chunks.slice(i, i + 5).map((c) => fetchChunk(c, as)))) out.push(...part);
   }
   return out;
 }
@@ -89,10 +96,13 @@ async function fetchByKeys(keys, as) {
  */
 export async function loadGraph({ projectKey, fixVersion = undefined, extraKeys = [], as = 'user' }) {
   const issues = new Map();
+  let capped = false;
   if (projectKey) {
     let jql = `project = ${jqlString(projectKey)} AND labels in (${ROLE_LABEL_LIST.join(',')})`;
     if (fixVersion) jql = `project = ${jqlString(projectKey)} AND (labels in (${ROLE_LABEL_LIST.join(',')}) OR fixVersion = ${jqlString(fixVersion)})`;
-    for (const i of await searchIssues(jql, { as })) issues.set(i.key, i);
+    const found = await searchIssues(jql, { as });
+    if (found.length >= MAX_ISSUES) capped = true;
+    for (const i of found) issues.set(i.key, i);
   }
   let frontier = new Set(extraKeys.filter((k) => !issues.has(k)));
   // Expand links up to 3 hops so cross-project chains (e.g. requirements in a
@@ -111,7 +121,11 @@ export async function loadGraph({ projectKey, fixVersion = undefined, extraKeys 
         if (o && o.key && !issues.has(o.key)) next.add(o.key);
       }
     }
-    if (!next.size || issues.size >= MAX_ISSUES) break;
+    if (!next.size) break;
+    if (issues.size >= MAX_ISSUES) {
+      capped = true;
+      break;
+    }
     frontier = next;
   }
   let list = [...issues.values()];
@@ -127,7 +141,8 @@ export async function loadGraph({ projectKey, fixVersion = undefined, extraKeys 
     }
     list = list.filter((i) => keep.has(i.key));
   }
-  return buildGraph(list);
+  // capped: the project has more safety items than one assessment loads.
+  return Object.assign(buildGraph(list), { capped, maxIssues: MAX_ISSUES });
 }
 
 export async function getIssue(key, { as = 'user' } = {}) {

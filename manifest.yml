@@ -41,14 +41,14 @@ modules:
         - What is the safety impact of changing this issue?
         - Is our project ready for the next safety release?
         - Which ASIL D requirements are missing tests?
-        - Show me the safety thread for this issue
+        - Draft the impact analysis for this change
       actions:
         - analyze-change-impact
         - get-safety-thread
         - find-traceability-gaps
         - assess-release-readiness
         - get-safety-evidence
-        - record-impact-analysis
+        - draft-impact-analysis
       skills:
         - iso26262-impact-analysis
   rovo:skill:
@@ -60,7 +60,7 @@ modules:
           - analyze-change-impact
           - get-safety-thread
           - get-safety-evidence
-          - record-impact-analysis
+          - draft-impact-analysis
   rovo:mcp:
     - key: safetythread-mcp
       name: SafetyThread MCP
@@ -148,29 +148,25 @@ modules:
           required: false
           description: Jira issue key such as AEB-14. Leave empty to use the issue
             currently open.
-    - key: record-impact-analysis
-      name: Record impact analysis
-      function: recordImpactAnalysis
+    - key: draft-impact-analysis
+      name: Draft impact analysis
+      function: draftImpactAnalysis
       actionVerb: CREATE
       description: |
-        Records a signed change impact analysis decision on a Jira issue (audit trail plus Jira comment). Only call after the user has explicitly confirmed the decision. Self-approval of ASIL C/D items is refused.
+        Saves an AI-drafted change impact analysis rationale on a Jira issue for a person to review, edit and sign in the SafetyThread panel. Never a decision: AI never approves safety decisions. Show the draft to the user first.
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: false
           description: Jira issue key. Leave empty to use the issue currently open.
-        decision:
-          title: Decision
+        draft:
+          title: Draft rationale
           type: string
           required: true
-          description: One of APPROVED, APPROVED_WITH_CONDITIONS or REJECTED.
-        rationale:
-          title: Rationale
-          type: string
-          required: true
-          description: Why the decision was taken, including conditions such as tests to
-            re-run.
+          description: The drafted rationale - goals and hazards at risk, highest ASIL,
+            tests to re-run and their results, required review, open findings and
+            conditions a reviewer could attach.
   function:
     - key: resolver
       handler: index.resolverHandler
@@ -188,8 +184,8 @@ modules:
       handler: index.assessReleaseReadinessAction
     - key: getSafetyEvidence
       handler: index.getSafetyEvidenceAction
-    - key: recordImpactAnalysis
-      handler: index.recordImpactAnalysisAction
+    - key: draftImpactAnalysis
+      handler: index.draftImpactAnalysisAction
 resources:
   - key: issue-panel
     path: src/frontend/issue-panel.jsx
@@ -210,6 +206,8 @@ permissions:
     - write:jira-work
     - read:jira-user
     - storage:app
+    - read:space:confluence
+    - write:page:confluence
     - read:graph:issue:jira
     - read:graph:user:atlassian
     - read:graph:team:atlassian
