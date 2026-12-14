@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver';
 import * as safety from './services/safety';
+import * as workspace from './services/workspace';
 import { UserError } from './services/jira';
 import { analyzeImpact, findGaps, threadFor, ASIL_RANK } from './domain/model';
 import { loadGraph, normaliseIssueKey, normaliseProjectKey } from './services/jira';
@@ -72,6 +73,83 @@ resolver.define(
   'exportSafetyCase',
   wrap(async ({ payload, context }) =>
     safety.exportSafetyCase({ projectKey: context.extension.project.key, fixVersion: payload && payload.fixVersion }),
+  ),
+);
+
+resolver.define(
+  'getWorkspaceBundle',
+  wrap(async ({ payload, context }) =>
+    workspace.getWorkspaceBundle({
+      projectKey: context.extension.project.key,
+      fixVersion: payload && payload.fixVersion,
+      cloudId: context.cloudId,
+    }),
+  ),
+);
+
+resolver.define(
+  'getLiveImpactData',
+  wrap(async ({ payload, context }) =>
+    workspace.getLiveImpactData({
+      issueKey: payload.issueKey,
+      projectKey: context.extension.project.key,
+      cloudId: context.cloudId,
+    }),
+  ),
+);
+
+resolver.define(
+  'executeImpactAction',
+  wrap(async ({ payload, context }) =>
+    workspace.executeImpactAction({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      actionType: payload.actionType,
+      summary: payload.summary,
+      rationale: payload.rationale,
+    }),
+  ),
+);
+
+resolver.define(
+  'recordEvidenceEntry',
+  wrap(async ({ payload, context }) =>
+    workspace.recordEvidenceEntry({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      result: payload.result,
+      executionId: payload.executionId,
+      buildRef: payload.buildRef,
+      commitRef: payload.commitRef,
+      config: payload.config,
+      notes: payload.notes,
+    }),
+  ),
+);
+
+resolver.define(
+  'saveGsn',
+  wrap(async ({ payload, context }) =>
+    workspace.saveGsn({ projectKey: context.extension.project.key, gsnDoc: payload.gsnDoc }),
+  ),
+);
+
+resolver.define(
+  'saveTwinScenario',
+  wrap(async ({ payload, context }) =>
+    workspace.saveTwinScenario({ projectKey: context.extension.project.key, scenario: payload.scenario }),
+  ),
+);
+
+resolver.define(
+  'createTwinVerificationTask',
+  wrap(async ({ payload, context }) =>
+    workspace.createTwinVerificationTask({
+      projectKey: context.extension.project.key,
+      scenarioName: payload.scenarioName,
+      summary: payload.summary,
+      linkedKeys: payload.linkedKeys,
+    }),
   ),
 );
 

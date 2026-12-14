@@ -5,6 +5,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
+    "build:cockpit": "node scripts/build-cockpit.js",
     "test": "node --test \"test/*.test.js\"",
     "typecheck": "tsc -p tsconfig.json",
     "validate": "node scripts/validate-manifest.js",

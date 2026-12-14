@@ -10,10 +10,9 @@ modules:
       viewportSize: large
   jira:projectPage:
     - key: safetythread-project-page
-      resource: project-page
+      resource: cockpit-ui
       resolver:
         function: resolver
-      render: native
       title: SafetyThread Cockpit
       icon: resource:assets;icon.svg
   jira:workflowValidator:
@@ -238,8 +237,8 @@ modules:
 resources:
   - key: issue-panel
     path: src/frontend/issue-panel.jsx
-  - key: project-page
-    path: src/frontend/project-page.jsx
+  - key: cockpit-ui
+    path: static/cockpit
   - key: assets
     path: static/assets
   - key: agent-prompt
@@ -258,6 +257,9 @@ app:
       - asil
       - automotive
 permissions:
+  content:
+    styles:
+      - unsafe-inline
   scopes:
     - read:jira-work
     - write:jira-work
