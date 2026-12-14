@@ -111,3 +111,26 @@ npm test
 ## License
 
 MIT
+
+---
+
+## New in v2.7+ (ISO 26262 Rigor, Quick Fix, & MCP)
+
+- **One-Click Quick Fix**: Resolve supported traceability gaps (`VER-001`, `ASIL-001`, `SG-001`, `HAZ-001`, `SG-002`, `FSR-001`, `TSR-001`) directly from the Cockpit, Issue Panel, Rovo Agent, or MCP.
+- **Stale Sign-off Detection & Real-Time Trigger**: Tracks `updated` timestamps across the safety thread. If an approved ASIL C/D item or its thread changes after sign-off, the `avi:jira:updated:issue` trigger flags it with `fusa-impact-stale`, the Issue Panel warns the team, and the workflow gate blocks completion until re-assessed.
+- **Cross-Team Reviewer Independence**: Enforces Teamwork Graph team independence on ASIL C/D sign-offs (blocking both self-approval and same-team approval).
+- **ASIL Decomposition Validation (`ASIL-002`)**: Verifies ISO 26262-9 Clause 5 by requiring at least 2 independent redundant sibling elements when `asil-decomposed` is declared.
+- **Exportable Safety Case**: Generate a Markdown ISO 26262 Safety Case & Traceability Matrix report from the Cockpit or via Rovo/MCP (`export-safety-case`).
+- **Cockpit Filters, Fix Version Dropdown & Judge Tour**: Filter findings by Severity, ASIL, or keyword; scope by Jira Fix Version dropdown; and use the interactive Judge Tour and one-click **Remove demo data** control.
+
+### SafetyThread MCP Server (`rovo:mcp`)
+
+SafetyThread exposes **7 MCP tools** for IDE and desktop AI assistants (Claude Desktop, Cursor, etc.) via Atlassian Rovo MCP:
+
+1. `analyze-change-impact` — Full ISO 26262 blast radius, hazards, safety goals, tests to re-run, and Teamwork Graph evidence.
+2. `get-safety-thread` — Full V-model chain around a Jira issue.
+3. `find-traceability-gaps` — Project-wide ISO 26262 audit with optional `minAsil` filter.
+4. `assess-release-readiness` — Readiness verdict (`READY` / `CONDITIONAL` / `NOT_READY`) and score.
+5. `get-safety-evidence` — Live Teamwork Graph PRs, commits, builds, deployments, and goals.
+6. `export-safety-case` — Complete Markdown ISO 26262 Safety Case & Traceability Matrix report.
+7. `quick-fix-finding` — Automated fix for supported traceability findings (on user confirmation).

@@ -81,6 +81,7 @@ const App = () => {
   const [fixingId, setFixingId] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [exportMd, setExportMd] = useState(null);
+  const [showTour, setShowTour] = useState(true);
 
   const load = useCallback(async (version) => {
     setState((s) => ({ ...s, loading: true }));
@@ -177,6 +178,17 @@ const App = () => {
       {seedMsg ? (
         <SectionMessage appearance={seedMsg.appearance}>
           <Text>{seedMsg.text}</Text>
+        </SectionMessage>
+      ) : null}
+      {r.hasDemoData && showTour ? (
+        <SectionMessage
+          appearance="discovery"
+          title="AEB Demo Safety Case active — Quick Tour"
+          actions={[<Button key="dismiss" appearance="subtle" onClick={() => setShowTour(false)}>Dismiss</Button>]}
+        >
+          <Text>
+            1) Inspect the <Strong>Traceability Matrix</Strong> below. 2) Filter <Strong>Findings</Strong> and click <Strong>Quick fix</Strong> on a gap to auto-create/link the missing Jira item. 3) Open any issue to see the <Strong>SafetyThread Issue Panel</Strong> (V-model flow, Teamwork Graph evidence &amp; ASIL C/D sign-off). 4) Click <Strong>Export report</Strong> for a Markdown Safety Case or ask the <Strong>Safety Assessor</Strong> Rovo agent.
+          </Text>
         </SectionMessage>
       ) : null}
     </Stack>

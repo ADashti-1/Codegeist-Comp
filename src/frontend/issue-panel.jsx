@@ -168,8 +168,38 @@ const ImpactTab = ({ impact, onFixed }) => {
   );
 };
 
+const LEVEL_SHORT_LABEL = {
+  Hazard: 'Hazard',
+  'Safety Goal': 'Safety Goal',
+  'Functional Safety Req': 'FSR',
+  'Technical Safety Req': 'TSR',
+  Implementation: 'Impl',
+  Verification: 'Test',
+};
+
 const ThreadTab = ({ thread }) => (
-  <Stack space="space.150">
+  <Stack space="space.200">
+    <Box xcss={xcss({ padding: 'space.150', backgroundColor: 'elevation.surface.sunken', borderRadius: 'border.radius.200' })}>
+      <Stack space="space.075">
+        <Text size="small" color="color.text.subtle">ISO 26262 V-model traceability flow</Text>
+        <Inline space="space.075" alignBlock="center" shouldWrap>
+          {LEVEL_ORDER.map((level, idx) => {
+            const items = thread.byLevel[level] || [];
+            const hasSelf = items.some((i) => i.isSelf);
+            const hasFailed = items.some((i) => i.testFailed);
+            const appearance = hasFailed ? 'removed' : hasSelf ? 'new' : items.length ? 'success' : 'default';
+            return (
+              <Inline key={level} space="space.075" alignBlock="center">
+                <Lozenge appearance={appearance} isBold={hasSelf || hasFailed}>
+                  {`${LEVEL_SHORT_LABEL[level]} (${items.length})`}
+                </Lozenge>
+                {idx < LEVEL_ORDER.length - 1 ? <Text color="color.text.subtlest">→</Text> : null}
+              </Inline>
+            );
+          })}
+        </Inline>
+      </Stack>
+    </Box>
     {LEVEL_ORDER.filter((l) => thread.byLevel[l] && thread.byLevel[l].length).map((level) => (
       <Box key={level} xcss={levelBox}>
         <Stack space="space.075">
@@ -226,7 +256,9 @@ const EvidenceTab = ({ graphContext, impact, assignee }) => {
           ) : null}
           {evidence.total === 0 ? (
             <SectionMessage appearance="warning" title="No code linked yet">
-              <Text>No pull requests, commits or deployments are connected to this item. Reference {impact.key} in your branch, commit or PR so the safety case can show what code implements it.</Text>
+              <Text>
+                No pull requests, commits or deployments are connected to {impact.key} in the Atlassian Teamwork Graph yet. Reference {impact.key} in a branch, commit or PR (GitHub/Bitbucket) to see live development evidence here.
+              </Text>
             </SectionMessage>
           ) : (
             <List type="unordered">

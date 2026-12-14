@@ -228,3 +228,13 @@ export const safetyGateValidator = async (args) => {
     return { result: true };
   }
 };
+
+export const onIssueUpdatedTrigger = async (event) => {
+  try {
+    const key = event && event.issue && event.issue.key;
+    if (!key) return;
+    await safety.handleIssueUpdated(key);
+  } catch (e) {
+    console.error('SafetyThread issue-updated trigger error', e);
+  }
+};

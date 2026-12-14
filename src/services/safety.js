@@ -402,3 +402,26 @@ export async function exportSafetyCase({ projectKey, fixVersion, as = 'user' }) 
   ];
   return { projectKey: r.projectKey, fixVersion: r.fixVersion, markdown: lines.join('\n') };
 }
+
+/**
+ * Real-time trigger handler for avi:jira:updated:issue.
+ * If an ASIL C/D item with an approved impact sign-off is modified, marks it
+ * with the `fusa-impact-stale` label once so teams see it immediately in Jira.
+ */
+export async function handleIssueUpdated(issueKey) {
+  if (!issueKey) return { skipped: true };
+  const key = jira.normaliseIssueKey(issueKey);
+  const records = await getImpactRecords(key);
+  if (!records.length) return { skipped: true, reason: 'no_signoff' };
+  const last = records[records.length - 1];
+  if (last.decision === 'REJECTED' || last.staleNotifiedAt) return { skipped: true };
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), extraKeys: [key], as: 'app' });
+  const impact = analyzeImpact(graph, key);
+  if (!impact.inSafetyScope || !(impact.highestAsil === 'C' || impact.highestAsil === 'D')) return { skipped: true };
+  const stale = findStaleItems(graph, key, last.at);
+  if (!stale.length) return { skipped: true };
+  last.staleNotifiedAt = new Date().toISOString();
+  await kvs.set(recordsKey(key), records.slice(-MAX_RECORDS));
+  await jira.addLabels(key, ['fusa-impact-stale'], { as: 'app' }).catch(() => {});
+  return { flagged: true, issueKey: key, staleCount: stale.length };
+}

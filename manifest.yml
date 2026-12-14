@@ -22,6 +22,11 @@ modules:
       description: Blocks completing ASIL C/D safety items that have blocking
         traceability findings or no approved change impact analysis.
       function: gate
+  trigger:
+    - key: safetythread-issue-updated
+      function: onIssueUpdated
+      events:
+        - avi:jira:updated:issue
   rovo:agent:
     - key: safetythread-assessor
       name: Safety Assessor
@@ -228,6 +233,8 @@ modules:
       handler: index.quickFixFindingAction
     - key: exportSafetyCase
       handler: index.exportSafetyCaseAction
+    - key: onIssueUpdated
+      handler: index.onIssueUpdatedTrigger
 resources:
   - key: issue-panel
     path: src/frontend/issue-panel.jsx
