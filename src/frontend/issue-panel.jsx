@@ -34,6 +34,7 @@ const DECISION_OPTIONS = [
 ];
 
 const tabBody = xcss({ paddingTop: 'space.200' });
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const levelBox = xcss({
   padding: 'space.100',
   borderLeftWidth: 'border.width.outline',
@@ -55,12 +56,14 @@ const Headline = ({ impact }) => {
   const appearance = impact.riskLevel === 'HIGH' ? 'error' : impact.riskLevel === 'MEDIUM' ? 'warning' : 'information';
   const goals = impact.safetyGoals.map((g) => g.key).join(', ');
   const failing = impact.reverification.filter((t) => t.result === 'FAILED').length;
+  const suspect = impact.reverification.filter((t) => t.result === 'SUSPECT').length;
   return (
     <SectionMessage appearance={appearance} title={`${impact.riskLevel} risk change · ASIL ${impact.highestAsil} thread`}>
       <Text>
-        Changing <Strong>{impact.key}</Strong> touches {impact.safetyGoals.length} safety goal(s){goals ? ` (${goals})` : ''} and{' '}
-        {impact.hazards.length} hazard(s). {impact.reverification.length} test(s) must be re-run
-        {failing ? `, ${failing} currently FAILED` : ''}. Required review: {impact.review.independence}.
+        Changing <Strong>{impact.key}</Strong> touches {plural(impact.safetyGoals.length, 'safety goal')}
+        {goals ? ` (${goals})` : ''} and {plural(impact.hazards.length, 'hazard')}. {plural(impact.reverification.length, 'test')} must be re-run
+        {failing ? `, ${failing} currently FAILED` : ''}
+        {suspect ? `, ${suspect} SUSPECT` : ''}. Required review: {impact.review.independence}.
       </Text>
     </SectionMessage>
   );

@@ -40,11 +40,35 @@ const half = xcss({ width: '48%', minWidth: '320px' });
 const actionsBox = xcss({
   padding: 'space.200',
   borderRadius: 'border.radius.200',
-  borderWidth: 'border.width',
-  borderStyle: 'solid',
-  borderColor: 'color.border.warning',
-  backgroundColor: 'color.background.warning.subtler',
+  borderLeftWidth: 'border.width.outline',
+  borderLeftStyle: 'solid',
+  borderLeftColor: 'color.border.warning',
+  backgroundColor: 'elevation.surface.raised',
+  boxShadow: 'elevation.shadow.raised',
 });
+const LEVEL_SHORT = { Hazard: 'HAZ', 'Safety Goal': 'SG', 'Functional Safety Req': 'FSR', 'Technical Safety Req': 'TSR', Implementation: 'IMPL', Verification: 'TEST' };
+// Chart palettes take CSS colours (design-token names render black). Atlassian
+// palette values, chosen to read on both light and dark themes.
+const ASIL_COLORS = [
+  { key: 'ASIL D', value: '#C9372C' },
+  { key: 'ASIL C', value: '#F15B50' },
+  { key: 'ASIL B', value: '#E56910' },
+  { key: 'ASIL A', value: '#F5CD47' },
+  { key: 'QM', value: '#1D7AFC' },
+  { key: 'No ASIL', value: '#8590A2' },
+];
+
+/** Findings that share one root cause (same rule and message) become one action. */
+function topActions(gaps, n) {
+  const groups = new Map();
+  for (const g of gaps) {
+    const id = `${g.ruleId}|${g.message}`;
+    if (!groups.has(id)) groups.set(id, { ...g, keys: [] });
+    groups.get(id).keys.push(g.key);
+  }
+  const all = [...groups.values()];
+  return { top: all.slice(0, n), remaining: Math.max(0, all.length - n) };
+}
 
 const Onboarding = ({ onSeed, seeding }) => (
   <EmptyState
@@ -114,7 +138,6 @@ const App = () => {
 
   const header = (
     <Stack space="space.100">
-      <Heading size="large">SafetyThread cockpit</Heading>
       <Text color="color.text.subtle">
         ISO 26262 traceability and safety-case readiness for {r.projectKey}
         {r.fixVersion ? `, release ${r.fixVersion}` : ''}.
@@ -136,10 +159,12 @@ const App = () => {
     );
   }
 
-  const asilData = Object.entries(r.asilDistribution)
-    .filter(([, v]) => v > 0)
-    .map(([k, v]) => ({ asil: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, label: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, value: v }));
-  const levelData = LEVEL_ORDER.map((l) => ({ level: l, count: r.countsByLevel[l] || 0, kind: 'Items' }));
+  const asilName = (k) => (k === 'QM' ? 'QM' : k === 'Unassigned' ? 'No ASIL' : `ASIL ${k}`);
+  const asilData = ['D', 'C', 'B', 'A', 'QM', 'Unassigned']
+    .filter((k) => r.asilDistribution[k] > 0)
+    .map((k) => ({ asil: asilName(k), label: asilName(k), value: r.asilDistribution[k] }));
+  const levelData = LEVEL_ORDER.map((l) => ({ level: LEVEL_SHORT[l], count: r.countsByLevel[l] || 0, kind: 'Items' }));
+  const actions = topActions(r.gaps, 3);
 
   return (
     <Stack space="space.300">
@@ -183,20 +208,29 @@ const App = () => {
       {r.gaps.length ? (
         <Box xcss={actionsBox}>
           <Stack space="space.150">
-            <Inline space="space.100" alignBlock="center">
+            <Stack space="space.050">
               <Heading size="small">Next best actions</Heading>
-              <Text size="small" color="color.text.subtle">{`Fix these first: highest severity and ASIL. ${r.gaps.length - Math.min(3, r.gaps.length)} more below.`}</Text>
-            </Inline>
-            {r.gaps.slice(0, 3).map((g, i) => (
-              <Inline key={`${g.ruleId}-${g.key}-top`} space="space.100" alignBlock="start" shouldWrap>
+              <Text size="small" color="color.text.subtle">
+                {`Fix these first: highest severity and ASIL, one line per root cause.${actions.remaining ? ` ${actions.remaining} more in Findings below.` : ''}`}
+              </Text>
+            </Stack>
+            {actions.top.map((g, i) => (
+              <Inline key={`${g.ruleId}-${g.key}-top`} space="space.150" alignBlock="start">
                 <Lozenge appearance="new" isBold>{String(i + 1)}</Lozenge>
-                <IssueLink issueKey={g.key} />
-                <SeverityLozenge severity={g.severity} />
-                {g.asil === 'n/a' ? null : <AsilLozenge asil={g.asil} />}
-                <Text>
-                  <Strong>{g.fix}</Strong> {g.message}
-                </Text>
-                <Text size="small" color="color.text.subtlest">{g.ref}</Text>
+                <Stack space="space.050">
+                  <Text>
+                    <Strong>{g.fix}</Strong>
+                  </Text>
+                  <Inline space="space.100" alignBlock="center" shouldWrap>
+                    <SeverityLozenge severity={g.severity} />
+                    {g.asil === 'n/a' ? null : <AsilLozenge asil={g.asil} />}
+                    {g.keys.map((k) => (
+                      <IssueLink key={k} issueKey={k} />
+                    ))}
+                    <Text size="small" color="color.text.subtle">{g.message}</Text>
+                  </Inline>
+                  <Text size="small" color="color.text.subtlest">{g.ref}</Text>
+                </Stack>
               </Inline>
             ))}
           </Stack>
@@ -218,10 +252,11 @@ const App = () => {
             valueAccessor="value"
             height={300}
             showMarkLabels
+            colorPalette={ASIL_COLORS}
           />
         </Box>
         <Box xcss={half}>
-          <BarChart title="Safety lifecycle coverage" subtitle="Items per V-model level" data={levelData} xAccessor="level" yAccessor="count" colorAccessor="kind" height={300} />
+          <BarChart title="Safety lifecycle coverage" subtitle="Items per V-model level: hazard → goal → FSR → TSR → implementation → test" data={levelData} xAccessor="level" yAccessor="count" colorAccessor="kind" height={300} />
         </Box>
       </Inline>
 
@@ -280,7 +315,6 @@ const App = () => {
               { key: 's', content: 'Severity' },
               { key: 'r', content: 'Rule' },
               { key: 'k', content: 'Issue' },
-              { key: 'l', content: 'Level' },
               { key: 'a', content: 'ASIL' },
               { key: 'm', content: 'Problem' },
               { key: 'f', content: 'Fix' },
@@ -292,8 +326,15 @@ const App = () => {
             cells: [
               { key: 's', content: <SeverityLozenge severity={g.severity} /> },
               { key: 'r', content: g.ruleId },
-              { key: 'k', content: <IssueLink issueKey={g.key} /> },
-              { key: 'l', content: g.level },
+              {
+                key: 'k',
+                content: (
+                  <Stack space="space.0">
+                    <IssueLink issueKey={g.key} />
+                    <Text size="small" color="color.text.subtle">{LEVEL_SHORT[g.level] || g.level}</Text>
+                  </Stack>
+                ),
+              },
               { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
               { key: 'm', content: g.message },
               { key: 'f', content: g.fix },
