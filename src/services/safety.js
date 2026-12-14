@@ -1,5 +1,5 @@
 import { kvs } from '@forge/kvs';
-import { analyzeImpact, assessReadiness, threadFor, traceMatrix, LEVELS } from '../domain/model';
+import { analyzeImpact, assessReadiness, threadFor, traceMatrix, LEVELS, LEVEL_NAMES, SUSPECT_LABEL, materialChanges, suspectTargets } from '../domain/model';
 import { DEMO_ITEMS, DEMO_LABEL } from '../domain/demo-data';
 import * as jira from './jira';
 import { getGraphContext } from './teamworkGraph';
@@ -38,8 +38,13 @@ export async function issueAnalysis({ issueKey, cloudId, viewerAccountId, as = '
     });
   }
   const node = graph.nodes.get(key);
+  const suspectInfo = node && node.suspect ? await getSuspectRecord(key) : null;
+  // For an upstream item: which of its tests are currently suspect.
+  const suspectDownstream = impact.inSafetyScope ? impact.reverification.filter((t) => t.result === 'SUSPECT' && t.key !== key).map((t) => t.key) : [];
   return {
     issueKey: key,
+    suspectInfo,
+    suspectDownstream,
     assignee: node && node.assignee ? node.assignee : null,
     impact,
     thread,
@@ -145,6 +150,81 @@ export async function gateCheck(issueKey) {
     }
   }
   return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Suspect links: live re-verification tracking (ISO 26262-8 clause 8)        */
+/* -------------------------------------------------------------------------- */
+
+const suspectKey = (issueKey) => `suspect:${issueKey}`;
+
+export async function getSuspectRecord(issueKey) {
+  return (await kvs.get(suspectKey(issueKey))) || null;
+}
+
+function suspectCommentAdf(source, fields, at) {
+  return {
+    type: 'doc',
+    version: 1,
+    content: [
+      { type: 'heading', attrs: { level: 3 }, content: [adfText('SafetyThread: verification is now suspect')] },
+      para(
+        adfText('This test passed before '),
+        adfText(source.key, [{ type: 'strong' }]),
+        adfText(` (${source.level}${source.asil ? `, ASIL ${source.asil}` : ''}: ${source.summary}) changed its ${fields.join(', ')} on ${at.slice(0, 10)}.`),
+      ),
+      para(adfText('Its result no longer counts as evidence. Re-run it against the changed requirement and move it to Done again; SafetyThread then clears the flag automatically.')),
+      para(adfText('ISO 26262-8 clause 8: changes require impact analysis and re-verification.', [{ type: 'em' }])),
+    ],
+  };
+}
+
+/**
+ * Trigger handler for avi:jira:updated:issue (self-generated events are filtered
+ * out in the manifest, so the app never reacts to its own label changes).
+ *  - Requirement/goal/hazard/implementation content changed => every passed
+ *    test in its re-verification set is labelled fusa-suspect, with a comment.
+ *  - A suspect test moved to Done again => the flag is cleared.
+ */
+export async function handleIssueUpdated(event) {
+  const key = event && event.issue && event.issue.key;
+  if (!key) return { skipped: 'no issue key' };
+  const items = (event.changelog && (event.changelog.items || (event.changelog.histories && event.changelog.histories[0] && event.changelog.histories[0].items))) || [];
+  const fields = materialChanges(items);
+  const statusChanged = items.some((i) => String((i && (i.field || i.fieldId)) || '').toLowerCase() === 'status');
+  if (!fields.length && !statusChanged) return { skipped: 'no relevant change' };
+
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), extraKeys: [key], as: 'app' });
+  const node = graph.nodes.get(key);
+  if (!node) return { skipped: 'not in a safety thread' };
+
+  if (node.level === LEVELS.VERIFICATION) {
+    if (statusChanged && node.suspect && node.statusCategory === 'done' && !node.testFailed) {
+      await jira.removeLabels(key, [SUSPECT_LABEL], { as: 'app' });
+      await kvs.delete(suspectKey(key));
+      await jira.addComment(
+        key,
+        { type: 'doc', version: 1, content: [para(adfText('SafetyThread: re-verified after the upstream change. Suspect flag cleared.'))] },
+        { as: 'app' },
+      );
+      return { cleared: [key] };
+    }
+    return { skipped: 'test update without re-verification' };
+  }
+  if (!fields.length) return { skipped: 'status change on a non-test item' };
+
+  const targets = suspectTargets(graph, key);
+  const at = new Date().toISOString();
+  const source = { key, summary: node.summary, level: LEVEL_NAMES[node.level], asil: node.asil || null };
+  await runPool(
+    targets.map((t) => async () => {
+      await jira.addLabels(t.key, [SUSPECT_LABEL], { as: 'app' });
+      await kvs.set(suspectKey(t.key), { source, fields, at, by: (event && event.atlassianId) || null });
+      await jira.addComment(t.key, suspectCommentAdf(source, fields, at), { as: 'app' });
+    }),
+    4,
+  );
+  return { flagged: targets.map((t) => t.key), source: key, fields };
 }
 
 /** Runs async jobs with bounded concurrency, preserving result order. */

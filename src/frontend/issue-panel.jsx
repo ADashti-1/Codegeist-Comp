@@ -66,6 +66,30 @@ const Headline = ({ impact }) => {
   );
 };
 
+const SuspectBanner = ({ data }) => {
+  const { impact, suspectInfo, suspectDownstream } = data;
+  if (impact.suspect) {
+    return (
+      <SectionMessage appearance="warning" title="Suspect verification: re-run this test">
+        <Text>
+          {suspectInfo
+            ? `This test passed before ${suspectInfo.source.key} (${suspectInfo.source.level}) changed its ${suspectInfo.fields.join(', ')} on ${suspectInfo.at.slice(0, 10)}. `
+            : 'Something upstream changed after this test passed. '}
+          Its result no longer counts as evidence. Re-run it and move it to Done again: SafetyThread clears the flag automatically.
+        </Text>
+      </SectionMessage>
+    );
+  }
+  if (suspectDownstream && suspectDownstream.length) {
+    return (
+      <SectionMessage appearance="warning" title={`${suspectDownstream.length} test(s) in this thread are suspect`}>
+        <Text>{`${suspectDownstream.join(', ')} passed before an upstream change and must be re-run before this thread counts as verified.`}</Text>
+      </SectionMessage>
+    );
+  }
+  return null;
+};
+
 const ImpactTab = ({ impact }) => (
   <Stack space="space.200">
     <Headline impact={impact} />
@@ -125,7 +149,9 @@ const ImpactTab = ({ impact }) => (
               <Lozenge>{g.ruleId}</Lozenge>
               <Text>{g.message}</Text>
             </Inline>
-            <Text size="small" color="color.text.subtle">Fix: {g.fix}</Text>
+            <Text size="small" color="color.text.subtle">
+              Fix: {g.fix} · {g.ref}
+            </Text>
           </Box>
         ))
       )}
@@ -150,6 +176,7 @@ const ThreadTab = ({ thread }) => (
               <AsilLozenge asil={i.asil} />
               <Lozenge appearance={statusAppearance(i.statusCategory)}>{i.status}</Lozenge>
               {i.testFailed ? <Lozenge appearance="removed" isBold>test failed</Lozenge> : null}
+              {i.suspect && !i.testFailed ? <Lozenge appearance="moved" isBold>suspect</Lozenge> : null}
             </Inline>
           ))}
         </Stack>
@@ -370,6 +397,7 @@ const App = () => {
           {state.loading ? 'Refreshing…' : 'Refresh'}
         </Button>
       </Inline>
+      <SuspectBanner data={data} />
       <Tabs id="safetythread-tabs">
         <TabList>
           <Tab>Impact</Tab>

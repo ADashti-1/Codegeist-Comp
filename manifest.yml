@@ -22,6 +22,13 @@ modules:
       description: Blocks completing ASIL C/D safety items that have blocking
         traceability findings or no approved change impact analysis.
       function: gate
+  trigger:
+    - key: safetythread-suspect-links
+      function: suspectLinks
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
   rovo:agent:
     - key: safetythread-assessor
       name: Safety Assessor
@@ -97,9 +104,9 @@ modules:
       function: findTraceabilityGaps
       actionVerb: GET
       description: Audits a Jira project for ISO 26262 traceability gaps (missing
-        goals, ASIL, requirements, implementation or tests, failed tests, ASIL
-        downgrades, untraced code). Each finding has a severity and a concrete
-        fix.
+        goals, ASIL, requirements, code or tests, failed or suspect tests, ASIL
+        downgrades, untraced code). Each finding has a severity, a fix and its
+        ISO 26262 clause.
       inputs:
         projectKey:
           title: Project key
@@ -169,6 +176,8 @@ modules:
       handler: index.resolverHandler
     - key: gate
       handler: index.safetyGateValidator
+    - key: suspectLinks
+      handler: index.onIssueUpdated
     - key: analyzeChangeImpact
       handler: index.analyzeChangeImpactAction
     - key: getSafetyThread

@@ -92,7 +92,8 @@ const compactImpact = (impact) =>
         siblingImplementationsPossiblyAffected: impact.affectedSiblings.map((s) => `${s.key} ${s.summary}`),
         testsToReRun: impact.reverification.map((t) => `${t.key} ${t.summary} — last result ${t.result}`),
         requiredReview: impact.review,
-        openFindings: impact.gaps.map((g) => `${g.severity.toUpperCase()} ${g.ruleId}: ${g.message} Fix: ${g.fix}`),
+        openFindings: impact.gaps.map((g) => `${g.severity.toUpperCase()} ${g.ruleId}: ${g.message} Fix: ${g.fix} [${g.ref}]`),
+        verificationSuspect: impact.suspect || undefined,
       }
     : { issue: impact.key, inSafetyScope: false, note: impact.message };
 
@@ -102,6 +103,7 @@ export const analyzeChangeImpactAction = actionWrap(async (payload, context) => 
   const r = await safety.issueAnalysis({ issueKey, cloudId: cloudIdOf(payload, context), viewerAccountId: accountOf(payload, context) });
   return {
     ...compactImpact(r.impact),
+    suspectBecause: r.suspectInfo ? `${r.suspectInfo.source.key} changed its ${r.suspectInfo.fields.join(', ')} on ${r.suspectInfo.at.slice(0, 10)} after this test passed` : undefined,
     impactAnalysisSignOffs: r.records.map((x) => `${x.at.slice(0, 10)} ${x.decision} by ${x.byName || x.by || 'unknown'}`),
     teamworkGraph: r.graphContext,
   };
@@ -114,7 +116,7 @@ export const getSafetyThreadAction = actionWrap(async (payload) => {
   if (!t) return { issue: issueKey, inSafetyScope: false, note: `${issueKey} is not linked to any fusa-* labelled safety item.` };
   const out = {};
   for (const [level, items] of Object.entries(t.byLevel)) {
-    if (items.length) out[level] = items.map((i) => `${i.key}${i.isSelf ? ' (this item)' : ''} [ASIL ${i.asil || 'n/a'}] ${i.summary} — ${i.status}${i.testFailed ? ' — TEST FAILED' : ''}`);
+    if (items.length) out[level] = items.map((i) => `${i.key}${i.isSelf ? ' (this item)' : ''} [ASIL ${i.asil || 'n/a'}] ${i.summary} — ${i.status}${i.testFailed ? ' — TEST FAILED' : ''}${i.suspect && !i.testFailed ? ' — SUSPECT (upstream changed since it passed)' : ''}`);
   }
   return { issue: issueKey, thread: out };
 });
@@ -129,7 +131,7 @@ export const findTraceabilityGapsAction = actionWrap(async (payload) => {
     projectKey,
     itemsInSafetyScope: graph.nodes.size,
     findingCount: gaps.length,
-    findings: gaps.slice(0, 60).map((g) => ({ key: g.key, summary: g.summary, level: g.level, asil: g.asil, severity: g.severity, rule: g.ruleId, problem: g.message, fix: g.fix })),
+    findings: gaps.slice(0, 60).map((g) => ({ key: g.key, summary: g.summary, level: g.level, asil: g.asil, severity: g.severity, rule: g.ruleId, problem: g.message, fix: g.fix, isoReference: g.ref })),
     truncated: gaps.length > 60,
   };
 });
@@ -147,8 +149,8 @@ export const assessReleaseReadinessAction = actionWrap(async (payload) => {
     verificationCoverage: `${r.verificationCoverage}% of ${r.requirementCount} safety requirements have a passed test`,
     tests: r.tests,
     asilDistribution: r.asilDistribution,
-    safetyGoals: r.matrix.map((m) => `${m.key} [ASIL ${m.asil || '?'}] ${m.summary}: ${m.coverage}% verified, ${m.failedTests} failed tests`),
-    topBlockers: r.gaps.filter((g) => g.severity === 'blocker').slice(0, 15).map((g) => `${g.key} ${g.ruleId}: ${g.message}`),
+    safetyGoals: r.matrix.map((m) => `${m.key} [ASIL ${m.asil || '?'}] ${m.summary}: ${m.coverage}% verified, ${m.failedTests} failed tests, ${m.suspectTests} suspect tests`),
+    topBlockers: r.gaps.filter((g) => g.severity === 'blocker').slice(0, 15).map((g) => `${g.key} ${g.ruleId}: ${g.message} [${g.ref}]`),
   };
 });
 
@@ -169,6 +171,22 @@ export const recordImpactAnalysisAction = actionWrap(async (payload, context) =>
   const r = await safety.recordImpactAnalysis({ issueKey, decision: payload.decision, rationale: payload.rationale });
   return { recorded: true, issue: r.issueKey, decision: r.record.decision, at: r.record.at, note: 'Saved to the SafetyThread audit trail and posted as a Jira comment.' };
 });
+
+/* -------------------------------------------------------------------------- */
+/* Trigger: suspect links (avi:jira:updated:issue)                            */
+/* -------------------------------------------------------------------------- */
+
+export const onIssueUpdated = async (event) => {
+  try {
+    const r = await safety.handleIssueUpdated(event);
+    if (r.flagged || r.cleared) console.log('SafetyThread suspect links', JSON.stringify(r));
+    return r;
+  } catch (e) {
+    // Never throw from a trigger: Jira would retry and could flag twice.
+    console.error('SafetyThread trigger error', e);
+    return { error: String((e && e.message) || e) };
+  }
+};
 
 /* -------------------------------------------------------------------------- */
 /* Workflow validator: ASIL C/D release gate                                  */

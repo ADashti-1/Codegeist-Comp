@@ -127,3 +127,49 @@ test('cycles in links do not hang traversal', () => {
   assert.equal(m.descendants(g, 'C-1').length, 0);
   assert.ok(m.findGaps(g).length > 0);
 });
+
+/* ------------------------------ suspect links ----------------------------- */
+
+const withLabel = (issues, key, label) => issues.map((i) => (i.key === key ? { ...i, fields: { ...i.fields, labels: [...i.fields.labels, label] } } : i));
+
+test('material changes: requirement text and ASIL/role labels count, housekeeping does not', () => {
+  assert.deepEqual(m.materialChanges([{ field: 'summary', fromString: 'a', toString: 'b' }]), ['summary']);
+  assert.deepEqual(m.materialChanges([{ fieldId: 'description' }]), ['description']);
+  assert.deepEqual(m.materialChanges([{ field: 'labels', fromString: 'fusa-fsr', toString: 'asil-d fusa-fsr' }]), ['labels (asil-d)']);
+  assert.deepEqual(m.materialChanges([{ field: 'labels', fromString: 'fusa-test', toString: 'fusa-suspect fusa-test' }]), []);
+  assert.deepEqual(m.materialChanges([{ field: 'labels', from: null, to: 'fusa-impact-assessed' }]), []);
+  assert.deepEqual(m.materialChanges([{ field: 'status' }, { field: 'Link' }, { field: 'assignee' }]), []);
+  assert.deepEqual(m.materialChanges(undefined), []);
+});
+
+test('changing a requirement makes its passed tests suspect, not failed or unrun ones', () => {
+  const g = graph();
+  const targets = m.suspectTargets(g, keyFor('FSR-1')).map((t) => t.key);
+  assert.deepEqual(targets, [keyFor('TEST-1')]);
+  // TSR-2's only test already failed: nothing to invalidate.
+  assert.deepEqual(m.suspectTargets(g, keyFor('TSR-2')), []);
+  // Changing a test never makes other tests suspect.
+  assert.deepEqual(m.suspectTargets(g, keyFor('TEST-1')), []);
+  // Unknown key is a no-op.
+  assert.deepEqual(m.suspectTargets(g, 'AEB-999'), []);
+});
+
+test('a suspect test is not evidence: VER-004 fires and readiness drops', () => {
+  const before = m.assessReadiness(graph());
+  const issues = withLabel(demoAsIssues('AEB'), keyFor('TEST-1'), 'fusa-suspect');
+  const g = m.buildGraph(issues);
+  const after = m.assessReadiness(g);
+  const v4 = after.gaps.filter((x) => x.ruleId === 'VER-004');
+  assert.ok(v4.some((x) => x.key === keyFor('TSR-1') && x.severity === 'blocker'));
+  assert.ok(v4[0].ref.startsWith('ISO 26262-8'));
+  assert.equal(after.tests.suspect, 1);
+  assert.equal(after.tests.passed, before.tests.passed - 1);
+  assert.ok(after.score < before.score);
+  const impact = m.analyzeImpact(g, keyFor('IMPL-1'));
+  assert.equal(impact.reverification.find((t) => t.key === keyFor('TEST-1')).result, 'SUSPECT');
+  assert.ok(m.suspectTargets(g, keyFor('FSR-1')).length === 0, 'already suspect tests are not flagged twice');
+});
+
+test('every finding carries an ISO 26262 reference', () => {
+  for (const gap of m.assessReadiness(graph()).gaps) assert.match(gap.ref, /^ISO 26262-\d/);
+});

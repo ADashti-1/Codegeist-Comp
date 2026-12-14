@@ -139,7 +139,10 @@ async function requestJira(path, opts = {}) {
   }
   if (method === 'PUT' && (m = /^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)$/.exec(p))) {
     const i = state.issues.get(m[1]);
-    for (const op of body.update.labels) if (op.add && !i.labels.includes(op.add)) i.labels.push(op.add);
+    for (const op of body.update.labels) {
+      if (op.add && !i.labels.includes(op.add)) i.labels.push(op.add);
+      if (op.remove) i.labels = i.labels.filter((l) => l !== op.remove);
+    }
     return empty(204);
   }
   if (method === 'GET' && p === '/rest/api/3/myself') return json(200, state.me);

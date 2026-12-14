@@ -12,7 +12,8 @@
 ## 3. Explore the cockpit
 - The **readiness score** shows the verdict *Not ready*, with the blocking findings counted.
 - In the **Traceability matrix**, the ASIL D goal "Avoid unintended AEB deceleration" is only partly verified because a HIL test failed.
-- **Findings** lists every rule violation with a concrete fix. Try to spot:
+- **Next best actions** lists the three findings to fix first.
+- **Findings** lists every rule violation with a concrete fix and the ISO 26262 clause it comes from. Try to spot:
   - `ASIL-001`: an ASIL A requirement under an ASIL B goal with no decomposition declared.
   - `HAZ-001`: the Lane Keep Assist hazard with no safety goal.
   - `IMPL-001`: an untraced hotfix ("suppress AEB below 10 km/h").
@@ -26,15 +27,21 @@
 4. The **Evidence** tab shows live **Teamwork Graph** context: PRs, commits and deployments linked to the issue, linked goals, and whether you are independent of the assignee. On a fresh site with no connected repos it explains that no code is linked yet; that is the expected result.
 5. In the **Sign-off** tab, record *Approved with conditions* with a rationale. A comment and the label `fusa-impact-assessed` are added, and the audit trail updates.
 
-## 5. Ask the Rovo agent
+## 5. Live suspect links (1 minute)
+1. Open the requirement **"[FSR] Confirm radar targets with camera before AEB braking > 0.3 g"** and edit its summary (e.g. change 0.3 g to 0.25 g).
+2. Within a few minutes (Forge delivers events within about 3), open **"[TEST] HIL: ghost-target rejection with radar-only detections"**. It now has the `fusa-suspect` label, a SafetyThread comment explaining which change invalidated it, and a yellow **Suspect verification** banner in the panel.
+3. The cockpit now counts 1 suspect test and a new `VER-004` blocker (ISO 26262-8 cl. 8).
+4. Move the test to *In Progress* and back to *Done* (a re-run): the flag clears itself.
+
+## 6. Ask the Rovo agent
 Open Rovo chat, pick **Safety Assessor**, and try:
 - "What is the safety impact of changing <ramp limiter issue key>?"
 - "Is <project key> ready for the next safety release?"
 - "Which ASIL D findings are open in <project key>?"
 - "Record an impact analysis on <key>: approved with conditions, re-run the HIL test after the fix." The agent asks you to confirm before it records anything.
 
-## 6. Optional: the release gate
+## 7. Optional: the release gate
 Project settings → Workflows → edit the transition into *Done* → **Add validator** → **SafetyThread ASIL C/D release gate**. Moving an ASIL C/D implementation to Done is now blocked until an approved impact analysis exists and no blocking findings remain.
 
-## 7. Optional: MCP
+## 8. Optional: MCP
 The app exposes **SafetyThread MCP** (`rovo:mcp`) with 5 read-only tools: analyze-change-impact, get-safety-thread, find-traceability-gaps, assess-release-readiness and get-safety-evidence. Once an admin enables Forge MCP exposure for the site, any MCP client (IDE agent, Claude, etc.) can query the safety case before writing code.

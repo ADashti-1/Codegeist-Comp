@@ -12,6 +12,9 @@
  *   asil-qm | asil-a | asil-b | asil-c | asil-d
  *   asil-decomposed   (explicit ASIL decomposition per ISO 26262-9 clause 5)
  *   test-failed       (verification executed and failed)
+ *   fusa-suspect      (verification passed, but something upstream changed since:
+ *                      a "suspect link" that must be re-verified; set and cleared
+ *                      automatically by the issue-updated trigger)
  * Any other issue linked into a thread is treated as an Implementation item.
  */
 
@@ -53,6 +56,27 @@ const RANK_ASIL = Object.freeze(['QM', 'A', 'B', 'C', 'D']);
 const ASIL_WEIGHT = Object.freeze({ QM: 0.5, A: 1, B: 2, C: 3, D: 4 });
 
 const SEVERITY = Object.freeze({ BLOCKER: 'blocker', MAJOR: 'major', MINOR: 'minor' });
+
+const SUSPECT_LABEL = 'fusa-suspect';
+
+/**
+ * Where each rule comes from in ISO 26262:2018 (part and clause), so a finding
+ * can be traced back to the obligation an assessor will check.
+ */
+const RULE_REFS = Object.freeze({
+  'HAZ-001': 'ISO 26262-3 cl. 6 (HARA: safety goals for hazardous events)',
+  'SG-001': 'ISO 26262-3 cl. 6 (ASIL determination)',
+  'SG-002': 'ISO 26262-3 cl. 7 (functional safety concept)',
+  'FSR-001': 'ISO 26262-4 cl. 6 (technical safety concept)',
+  'TSR-001': 'ISO 26262-8 cl. 6 (traceability of safety requirements)',
+  'IMPL-001': 'ISO 26262-8 cl. 6 (traceability of safety requirements)',
+  'IMPL-002': 'ISO 26262-8 cl. 9 (verification)',
+  'VER-001': 'ISO 26262-8 cl. 9 (verification)',
+  'VER-002': 'ISO 26262-8 cl. 9 (verification)',
+  'VER-003': 'ISO 26262-8 cl. 9 (verification)',
+  'VER-004': 'ISO 26262-8 cl. 8 (change management: re-verification)',
+  'ASIL-001': 'ISO 26262-9 cl. 5 (ASIL decomposition)',
+});
 
 /**
  * Review rigour SafetyThread applies to a change, by the highest ASIL it touches.
@@ -140,6 +164,7 @@ function toNode(issue) {
     explicitAsil: asilFromLabels(labels),
     decomposed: labels.includes('asil-decomposed'),
     testFailed: labels.includes('test-failed'),
+    suspect: labels.includes(SUSPECT_LABEL),
     links,
   };
 }
@@ -237,8 +262,15 @@ function walk(graph, startKey, edgeMap) {
 const ancestors = (graph, key) => walk(graph, key, graph.parents);
 const descendants = (graph, key) => walk(graph, key, graph.children);
 
+/** A passed test is valid evidence only while nothing upstream has changed since. */
 function isPassedTest(n) {
-  return n.level === LEVELS.VERIFICATION && n.statusCategory === 'done' && !n.testFailed;
+  return n.level === LEVELS.VERIFICATION && n.statusCategory === 'done' && !n.testFailed && !n.suspect;
+}
+
+function testResult(t) {
+  if (t.testFailed) return 'FAILED';
+  if (t.suspect) return 'SUSPECT';
+  return t.statusCategory === 'done' ? 'PASSED' : 'NOT RUN';
 }
 
 /**
@@ -247,7 +279,7 @@ function isPassedTest(n) {
 function findGaps(graph) {
   const gaps = [];
   const add = (ruleId, severity, n, message, fix) =>
-    gaps.push({ ruleId, severity, key: n.key, summary: n.summary, level: LEVEL_NAMES[n.level], asil: n.asil || 'n/a', message, fix });
+    gaps.push({ ruleId, severity, key: n.key, summary: n.summary, level: LEVEL_NAMES[n.level], asil: n.asil || 'n/a', message, fix, ref: RULE_REFS[ruleId] || '' });
   const kids = (n, level) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level === level);
   const kidsAtOrBelow = (n, minLevel) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level >= minLevel);
   const highAsil = (n) => n.asil === 'C' || n.asil === 'D';
@@ -287,6 +319,14 @@ function findGaps(graph) {
         add('VER-001', highAsil(n) ? SEVERITY.BLOCKER : SEVERITY.MAJOR, n, 'Requirement has no verification test.', 'Link a test case (label fusa-test) that verifies this requirement.');
       } else if (tests.some((t) => t.testFailed)) {
         add('VER-002', SEVERITY.BLOCKER, n, `Verification failed: ${tests.filter((t) => t.testFailed).map((t) => t.key).join(', ')}.`, 'Fix the defect and re-run the failed test(s).');
+      } else if (tests.some((t) => t.suspect)) {
+        add(
+          'VER-004',
+          highAsil(n) ? SEVERITY.BLOCKER : SEVERITY.MAJOR,
+          n,
+          `Verification is suspect: ${tests.filter((t) => t.suspect).map((t) => t.key).join(', ')} passed before an upstream change.`,
+          'Re-run the suspect test(s) against the changed requirement and move them to Done again.',
+        );
       } else if (highAsil(n) && !tests.some(isPassedTest)) {
         add('VER-003', SEVERITY.MAJOR, n, 'No passed verification yet for an ASIL C/D requirement.', 'Execute the linked tests and move them to Done.');
       }
@@ -371,7 +411,8 @@ function assessReadiness(graph) {
       total: tests.length,
       passed: tests.filter(isPassedTest).length,
       failed: tests.filter((t) => t.testFailed).length,
-      pending: tests.filter((t) => !t.testFailed && t.statusCategory !== 'done').length,
+      suspect: tests.filter((t) => t.suspect && !t.testFailed).length,
+      pending: tests.filter((t) => !t.testFailed && !t.suspect && t.statusCategory !== 'done').length,
     },
     gaps,
   };
@@ -437,7 +478,8 @@ function analyzeImpact(graph, key) {
     upstream: up.map(brief),
     downstream: down.map(brief),
     affectedSiblings: [...siblings.values()].map(brief),
-    reverification: tests.map((t) => ({ ...brief(t), result: t.testFailed ? 'FAILED' : t.statusCategory === 'done' ? 'PASSED' : 'NOT RUN' })),
+    reverification: tests.map((t) => ({ ...brief(t), result: testResult(t) })),
+    suspect: !!n.suspect,
     review: { ...policy, asil: highest || 'QM' },
     gaps: ownGaps,
   };
@@ -454,7 +496,7 @@ function threadFor(graph, key) {
   const items = [n, ...ancestors(graph, key), ...descendants(graph, key)];
   const byLevel = {};
   for (let lv = 0; lv <= 5; lv += 1) byLevel[LEVEL_NAMES[lv]] = [];
-  for (const i of items) byLevel[LEVEL_NAMES[i.level]].push({ ...brief(i), isSelf: i.key === key, testFailed: !!i.testFailed });
+  for (const i of items) byLevel[LEVEL_NAMES[i.level]].push({ ...brief(i), isSelf: i.key === key, testFailed: !!i.testFailed, suspect: !!i.suspect });
   return { key, byLevel };
 }
 
@@ -478,6 +520,7 @@ function traceMatrix(graph) {
       tests: tests.length,
       passedTests: tests.filter(isPassedTest).length,
       failedTests: tests.filter((t) => t.testFailed).length,
+      suspectTests: tests.filter((t) => t.suspect && !t.testFailed).length,
       coverage: reqs.length === 0 ? 0 : Math.round((verifiedReqs / reqs.length) * 100),
     });
   }
@@ -485,8 +528,68 @@ function traceMatrix(graph) {
   return rows;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Suspect links (live change detection)                                       */
+/* -------------------------------------------------------------------------- */
+
+/** Labels whose change alters what an item means in the safety case. */
+const MEANINGFUL_LABEL = /^(asil-(qm|a|b|c|d)|asil-decomposed|fusa-(hazard|safety-goal|fsr|tsr|impl|test))$/;
+
+function labelSet(v) {
+  if (Array.isArray(v)) return new Set(v.map((x) => String(x).toLowerCase()));
+  return new Set(
+    String(v || '')
+      .split(/[\s,]+/)
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+/**
+ * Given the items of a Jira changelog, returns the names of the changes that
+ * invalidate downstream verification: the requirement text (summary or
+ * description) or its ASIL / lifecycle role. Status, links, assignee, comments
+ * and housekeeping labels are not content changes and are ignored.
+ */
+function materialChanges(changelogItems) {
+  const out = [];
+  for (const it of changelogItems || []) {
+    const field = String((it && (it.field || it.fieldId)) || '').toLowerCase();
+    if (field === 'summary' || field === 'description') {
+      out.push(field);
+    } else if (field === 'labels') {
+      const before = labelSet(it.fromString != null ? it.fromString : it.from);
+      const after = labelSet(it.toString != null ? it.toString : it.to);
+      const changed = [...new Set([...before, ...after])].filter((l) => MEANINGFUL_LABEL.test(l) && before.has(l) !== after.has(l));
+      if (changed.length) out.push(`labels (${changed.join(', ')})`);
+    }
+  }
+  return [...new Set(out)];
+}
+
+/**
+ * Tests whose passed result is invalidated when `key` changes: every passed,
+ * not already suspect test in its re-verification set. A change to a test
+ * itself never makes other tests suspect.
+ */
+function suspectTargets(graph, key) {
+  const n = graph.nodes.get(key);
+  if (!n || n.level === LEVELS.VERIFICATION) return [];
+  const impact = analyzeImpact(graph, key);
+  return impact.reverification
+    .filter((t) => t.key !== key)
+    .map((t) => graph.nodes.get(t.key))
+    .filter((t) => t && t.statusCategory === 'done' && !t.testFailed && !t.suspect)
+    .map(brief);
+}
+
 module.exports = {
   LEVELS,
+  SUSPECT_LABEL,
+  RULE_REFS,
+  materialChanges,
+  suspectTargets,
+  testResult,
   LEVEL_NAMES,
   LEVEL_SHORT,
   ASIL_RANK,

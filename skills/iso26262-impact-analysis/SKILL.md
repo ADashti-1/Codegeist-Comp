@@ -16,7 +16,7 @@ Use this skill when a user wants to change, merge, release or close a Jira work 
 
 1. **Scope.** Call `analyze-change-impact` for the issue. If `inSafetyScope` is false, explain that the item is not traced to any safety item and stop, unless the user disagrees (then suggest which `fusa-*` label or link is missing).
 2. **Context.** If the user needs to see the chain, call `get-safety-thread` and present it top-down: Hazard → Safety Goal → FSR → TSR → Implementation → Verification.
-3. **Evidence.** Call `get-safety-evidence` to check linked pull requests, builds and deployments from the Teamwork Graph. If a deployment exists while verification is FAILED or NOT RUN, flag it as the top risk.
+3. **Evidence.** Call `get-safety-evidence` to check linked pull requests, builds and deployments from the Teamwork Graph. If a deployment exists while verification is FAILED, SUSPECT or NOT RUN, flag it as the top risk. SUSPECT means the test passed before an upstream requirement changed, so it no longer counts as evidence.
 4. **Assess.** Summarise in this order:
    - Highest ASIL touched and risk level.
    - Hazards and safety goals at risk.

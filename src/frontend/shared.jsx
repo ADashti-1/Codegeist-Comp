@@ -21,8 +21,8 @@ export const SeverityLozenge = ({ severity }) => (
 export const statusAppearance = (cat) => (cat === 'done' ? 'success' : cat === 'indeterminate' ? 'inprogress' : 'default');
 
 export const ResultLozenge = ({ result }) => (
-  <Lozenge appearance={result === 'PASSED' ? 'success' : result === 'FAILED' ? 'removed' : 'moved'} isBold>
-    {result}
+  <Lozenge appearance={result === 'PASSED' ? 'success' : result === 'FAILED' ? 'removed' : result === 'SUSPECT' ? 'moved' : 'default'} isBold>
+    {result === 'SUSPECT' ? 'SUSPECT: re-run' : result}
   </Lozenge>
 );
 

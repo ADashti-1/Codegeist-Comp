@@ -158,6 +158,15 @@ export async function addLabels(key, labels, { as = 'user' } = {}) {
   return readJson(res, `Labelling ${key}`);
 }
 
+export async function removeLabels(key, labels, { as = 'user' } = {}) {
+  const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}`, {
+    method: 'PUT',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ update: { labels: labels.map((l) => ({ remove: l })) } }),
+  });
+  return readJson(res, `Unlabelling ${key}`);
+}
+
 export async function getProject(projectKey, { as = 'user' } = {}) {
   const res = await requester(as).requestJira(route`/rest/api/3/project/${projectKey}`, { headers: { Accept: 'application/json' } });
   return readJson(res, `Reading project ${projectKey}`);

@@ -37,6 +37,14 @@ const hero = xcss({
   boxShadow: 'elevation.shadow.raised',
 });
 const half = xcss({ width: '48%', minWidth: '320px' });
+const actionsBox = xcss({
+  padding: 'space.200',
+  borderRadius: 'border.radius.200',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border.warning',
+  backgroundColor: 'color.background.warning.subtler',
+});
 
 const Onboarding = ({ onSeed, seeding }) => (
   <EmptyState
@@ -166,10 +174,38 @@ const App = () => {
             <StatCard label="Major findings" value={r.majors} />
             <StatCard label="Verified requirements" value={`${r.verifiedRequirementCount}/${r.requirementCount} (${r.verificationCoverage}%)`} />
             <StatCard label="Tests passed / failed / pending" value={`${r.tests.passed} / ${r.tests.failed} / ${r.tests.pending}`} />
+            <StatCard label="Suspect tests (upstream changed)" value={r.tests.suspect || 0} />
             <StatCard label="Items in safety scope" value={r.totalItems} />
           </Inline>
         </Stack>
       </Box>
+
+      {r.gaps.length ? (
+        <Box xcss={actionsBox}>
+          <Stack space="space.150">
+            <Inline space="space.100" alignBlock="center">
+              <Heading size="small">Next best actions</Heading>
+              <Text size="small" color="color.text.subtle">{`Fix these first: highest severity and ASIL. ${r.gaps.length - Math.min(3, r.gaps.length)} more below.`}</Text>
+            </Inline>
+            {r.gaps.slice(0, 3).map((g, i) => (
+              <Inline key={`${g.ruleId}-${g.key}-top`} space="space.100" alignBlock="start" shouldWrap>
+                <Lozenge appearance="new" isBold>{String(i + 1)}</Lozenge>
+                <IssueLink issueKey={g.key} />
+                <SeverityLozenge severity={g.severity} />
+                {g.asil === 'n/a' ? null : <AsilLozenge asil={g.asil} />}
+                <Text>
+                  <Strong>{g.fix}</Strong> {g.message}
+                </Text>
+                <Text size="small" color="color.text.subtlest">{g.ref}</Text>
+              </Inline>
+            ))}
+          </Stack>
+        </Box>
+      ) : (
+        <SectionMessage appearance="success" title="Nothing to fix">
+          <Text>Every hazard, goal and requirement in scope is traced and verified. Suspect-link monitoring stays on and will flag tests the moment a requirement changes.</Text>
+        </SectionMessage>
+      )}
 
       <Inline space="space.300" shouldWrap>
         <Box xcss={half}>
@@ -199,7 +235,7 @@ const App = () => {
               { key: 'h', content: 'Hazards' },
               { key: 'q', content: 'Reqs' },
               { key: 'i', content: 'Impl' },
-              { key: 't', content: 'Tests (pass/fail)' },
+              { key: 't', content: 'Tests (pass/fail/suspect)' },
               { key: 'c', content: 'Verified' },
             ],
           }}
@@ -219,7 +255,7 @@ const App = () => {
               { key: 'h', content: m.hazards.join(', ') || '—' },
               { key: 'q', content: String(m.requirements) },
               { key: 'i', content: String(m.implementations) },
-              { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests})` },
+              { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests}/${m.suspectTests || 0})` },
               {
                 key: 'c',
                 content: (
@@ -248,6 +284,7 @@ const App = () => {
               { key: 'a', content: 'ASIL' },
               { key: 'm', content: 'Problem' },
               { key: 'f', content: 'Fix' },
+              { key: 'ref', content: 'ISO 26262 ref.' },
             ],
           }}
           rows={r.gaps.map((g, i) => ({
@@ -260,6 +297,7 @@ const App = () => {
               { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
               { key: 'm', content: g.message },
               { key: 'f', content: g.fix },
+              { key: 'ref', content: <Text size="small" color="color.text.subtle">{g.ref}</Text> },
             ],
           }))}
           emptyView={
@@ -274,7 +312,9 @@ const App = () => {
         <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
           {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
         </Button>
-        <Text size="small" color="color.text.subtle">Ask the Safety Assessor agent in Rovo: "Is {r.projectKey} ready for the next safety release?"</Text>
+        <Text size="small" color="color.text.subtle">
+          Live suspect-link monitoring is on: editing a requirement flags its passed tests for re-run. Ask the Safety Assessor in Rovo: "Is {r.projectKey} ready for the next safety release?"
+        </Text>
       </Inline>
     </Stack>
   );

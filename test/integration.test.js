@@ -201,3 +201,59 @@ test('unknown linked keys are skipped, not fatal', async () => {
   const r = await callResolver('getIssueAnalysis', {}, { issue: { key: keys['TSR-1'] } });
   assert.equal(r.ok, true, r.error);
 });
+
+test('suspect links: editing a requirement flags its passed tests live, re-running clears them', async () => {
+  const test1 = keys['TEST-1'];
+  const fsr1 = keys['FSR-1'];
+  const commentsBefore = fake.__state.comments.length;
+
+  // Housekeeping edits are ignored.
+  const noise = await app.onIssueUpdated({ issue: { key: fsr1 }, changelog: { items: [{ field: 'assignee' }, { field: 'Link' }] } });
+  assert.equal(noise.skipped, 'no relevant change');
+
+  // A content change to FSR-1 (ASIL D thread) invalidates TEST-1, which had passed.
+  const r = await app.onIssueUpdated({ issue: { key: fsr1 }, atlassianId: 'user-author', changelog: { items: [{ field: 'summary', fromString: 'old', toString: 'new' }] } });
+  assert.deepEqual(r.flagged, [test1]);
+  assert.ok(fake.__state.issues.get(test1).labels.includes('fusa-suspect'));
+  assert.ok(fake.__state.comments.slice(commentsBefore).some((c) => c.key === test1 && JSON.stringify(c.body).includes('verification is now suspect')));
+
+  // Firing the same event again does not flag twice.
+  const again = await app.onIssueUpdated({ issue: { key: fsr1 }, changelog: { items: [{ field: 'description' }] } });
+  assert.deepEqual(again.flagged, []);
+
+  // Everywhere the evidence is now treated as invalid.
+  const panel = await callResolver('getIssueAnalysis', {}, { issue: { key: test1 } });
+  assert.equal(panel.data.impact.suspect, true);
+  assert.equal(panel.data.suspectInfo.source.key, fsr1);
+  const up = await callResolver('getIssueAnalysis', {}, { issue: { key: keys['TSR-1'] } });
+  assert.deepEqual(up.data.suspectDownstream, [test1]);
+  const gate = await app.safetyGateValidator({ issue: { key: keys['TSR-1'] } });
+  assert.equal(gate.result, false);
+  assert.match(gate.errorMessage, /VER-004/);
+  const ready = await callResolver('getProjectReadiness', {}, { project: { key: 'AEB' } });
+  assert.equal(ready.data.tests.suspect, 1);
+  const gaps = await app.findTraceabilityGapsAction({ projectKey: 'AEB' });
+  assert.ok(gaps.findings.some((f) => f.rule === 'VER-004' && /ISO 26262-8/.test(f.isoReference)));
+
+  // A test edit that is not a re-run keeps the flag.
+  const keep = await app.onIssueUpdated({ issue: { key: test1 }, changelog: { items: [{ field: 'summary' }] } });
+  assert.ok(keep.skipped);
+  assert.ok(fake.__state.issues.get(test1).labels.includes('fusa-suspect'));
+
+  // Re-run: In Progress then Done again clears the flag.
+  fake.__state.issues.get(test1).cat = 'indeterminate';
+  const mid = await app.onIssueUpdated({ issue: { key: test1 }, changelog: { items: [{ field: 'status' }] } });
+  assert.ok(mid.skipped);
+  fake.__state.issues.get(test1).cat = 'done';
+  const cleared = await app.onIssueUpdated({ issue: { key: test1 }, changelog: { items: [{ field: 'status' }] } });
+  assert.deepEqual(cleared.cleared, [test1]);
+  assert.ok(!fake.__state.issues.get(test1).labels.includes('fusa-suspect'));
+  const after = await callResolver('getIssueAnalysis', {}, { issue: { key: test1 } });
+  assert.equal(after.data.impact.suspect, false);
+  assert.equal(after.data.suspectInfo, null);
+});
+
+test('trigger never throws, even on malformed events', async () => {
+  assert.equal((await app.onIssueUpdated(undefined)).skipped, 'no issue key');
+  assert.equal((await app.onIssueUpdated({ issue: { key: 'OTHER-1' }, changelog: { items: [{ field: 'summary' }] } })).skipped, 'not in a safety thread');
+});
