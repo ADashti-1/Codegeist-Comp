@@ -109,10 +109,10 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
         </div>
       )}
 
-      <div className="st-panel">
-        <div className="st-between" style={{ marginBottom: 12 }}>
+      <div className="st-hero">
+        <div className="st-between" style={{ marginBottom: 8 }}>
           <div className="st-row">
-            <span className="st-mono" style={{ fontSize: 28, fontWeight: 700 }}>{r.score}/100</span>
+            <span style={{ fontSize: 28, fontWeight: 700 }}>{r.score}/100</span>
             <span className={`st-badge ${verdictBadge}`}>{r.verdict}</span>
           </div>
           <div className="st-row">
@@ -135,11 +135,45 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
           </div>
         </div>
 
+        <div className="st-progress" role="progressbar" aria-valuenow={r.score} aria-valuemin={0} aria-valuemax={100}>
+          <div className={`st-progress-fill ${r.verdict === 'READY' ? 'ok' : ''}`} style={{ width: `${Math.min(100, Math.max(0, r.score))}%` }} />
+        </div>
+
         <div className="st-grid-4">
           <div className="st-stat"><div className="st-stat-label">Blocking findings</div><div className="st-stat-val" style={{ color: r.blockers ? 'var(--err)' : 'var(--ok)' }}>{r.blockers}</div></div>
           <div className="st-stat"><div className="st-stat-label">Major findings</div><div className="st-stat-val" style={{ color: r.majors ? 'var(--warn)' : 'var(--ok)' }}>{r.majors}</div></div>
-          <div className="st-stat"><div className="st-stat-label">Verified reqs</div><div className="st-stat-val">{r.verifiedRequirementCount}/{r.requirementCount} ({r.verificationCoverage}%)</div></div>
-          <div className="st-stat"><div className="st-stat-label">Tests (Pass/Fail/Pend)</div><div className="st-stat-val">{r.tests.passed} / {r.tests.failed} / {r.tests.pending}</div></div>
+          <div className="st-stat"><div className="st-stat-label">Verified requirements</div><div className="st-stat-val">{r.verifiedRequirementCount}/{r.requirementCount} ({r.verificationCoverage}%)</div></div>
+          <div className="st-stat"><div className="st-stat-label">Tests (Pass / Fail / Pend)</div><div className="st-stat-val">{r.tests.passed} / {r.tests.failed} / {r.tests.pending}</div></div>
+        </div>
+      </div>
+
+      <div className="st-grid-2">
+        <div className="st-panel">
+          <h3 style={{ margin: '0 0 4px', fontSize: 14 }}>ASIL distribution</h3>
+          <p className="st-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>Hazards, goals, requirements and implementation</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {Object.entries(r.asilDistribution || {}).filter(([, v]) => v > 0).map(([k, v]) => (
+              <div key={k} className="st-between" style={{ fontSize: 13 }}>
+                <span>{k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`}</span>
+                <span className="st-badge info">{v}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="st-panel">
+          <h3 style={{ margin: '0 0 4px', fontSize: 14 }}>Safety lifecycle coverage</h3>
+          <p className="st-muted" style={{ margin: '0 0 12px', fontSize: 12 }}>Items per V-model level</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {['Hazard', 'Safety Goal', 'Functional Safety Req', 'Technical Safety Req', 'Implementation', 'Verification'].map((lvl) => {
+              const cnt = (r.countsByLevel && r.countsByLevel[lvl]) || 0;
+              return (
+                <div key={lvl} className="st-between" style={{ fontSize: 13 }}>
+                  <span>{lvl}</span>
+                  <span className="st-badge">{cnt}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 

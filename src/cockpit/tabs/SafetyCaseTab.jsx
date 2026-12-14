@@ -150,16 +150,16 @@ export default function SafetyCaseTab({ gsn, proposals, onRefresh }) {
                     <rect
                       width="220"
                       height="64"
-                      rx={n.type === 'SOLUTION' ? 32 : n.type === 'CONTEXT' || n.type === 'ASSUMPTION' ? 14 : 4}
-                      fill="#111821"
-                      stroke={selectedId === n.id ? '#ffffff' : dynColor}
+                      rx={n.type === 'SOLUTION' ? 32 : n.type === 'CONTEXT' || n.type === 'ASSUMPTION' ? 14 : 3}
+                      fill="var(--ds-surface-raised, #ffffff)"
+                      stroke={selectedId === n.id ? '#0c66e4' : dynColor}
                       strokeWidth={selectedId === n.id ? 2.2 : 1.4}
                     />
                     <text x="12" y="18" fill={dynColor} fontSize="10" fontFamily="monospace" fontWeight="700">
                       [{st.label}] {n.id} · {n.dynamicStatus || 'CURRENT'}
                     </text>
-                    <text x="12" y="36" fill="#e6edf3" fontSize="11">{(n.title || '').slice(0, 30)}</text>
-                    <text x="12" y="52" fill="#8b949e" fontSize="9" fontFamily="monospace">
+                    <text x="12" y="36" fill="var(--ds-text, #172b4d)" fontSize="11">{(n.title || '').slice(0, 30)}</text>
+                    <text x="12" y="52" fill="var(--ds-text-subtle, #44546f)" fontSize="9" fontFamily="monospace">
                       {(n.jiraKeys || []).join(', ') || 'No Jira ref'}
                     </text>
                   </g>

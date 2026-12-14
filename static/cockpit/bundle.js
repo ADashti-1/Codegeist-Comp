@@ -31787,6 +31787,7 @@ Not in safety scope.`;
   // src/cockpit/main.jsx
   var import_react9 = __toESM(require_react());
   var import_client = __toESM(require_client());
+  var import_bridge10 = __toESM(require_out3());
 
   // src/cockpit/App.jsx
   var import_react8 = __toESM(require_react());
@@ -31908,10 +31909,10 @@ Not in safety scope.`;
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "st-btn", onClick: () => setShowTour(false), children: "Dismiss" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-between", style: { marginBottom: 12 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-hero", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-between", style: { marginBottom: 8 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "st-mono", style: { fontSize: 28, fontWeight: 700 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 28, fontWeight: 700 }, children: [
               r.score,
               "/100"
             ] }),
@@ -31936,6 +31937,7 @@ Not in safety scope.`;
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "st-btn", onClick: runExport, disabled: busy === "export", children: busy === "export" ? "Exporting\u2026" : "Export report" })
           ] })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-progress", role: "progressbar", "aria-valuenow": r.score, "aria-valuemin": 0, "aria-valuemax": 100, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `st-progress-fill ${r.verdict === "READY" ? "ok" : ""}`, style: { width: `${Math.min(100, Math.max(0, r.score))}%` } }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-grid-4", children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-stat", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-label", children: "Blocking findings" }),
@@ -31946,7 +31948,7 @@ Not in safety scope.`;
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-val", style: { color: r.majors ? "var(--warn)" : "var(--ok)" }, children: r.majors })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-label", children: "Verified reqs" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-label", children: "Verified requirements" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-stat-val", children: [
               r.verifiedRequirementCount,
               "/",
@@ -31957,7 +31959,7 @@ Not in safety scope.`;
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-label", children: "Tests (Pass/Fail/Pend)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "st-stat-label", children: "Tests (Pass / Fail / Pend)" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-stat-val", children: [
               r.tests.passed,
               " / ",
@@ -31966,6 +31968,27 @@ Not in safety scope.`;
               r.tests.pending
             ] })
           ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-grid-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { style: { margin: "0 0 4px", fontSize: 14 }, children: "ASIL distribution" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "st-muted", style: { margin: "0 0 12px", fontSize: 12 }, children: "Hazards, goals, requirements and implementation" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: Object.entries(r.asilDistribution || {}).filter(([, v]) => v > 0).map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-between", style: { fontSize: 13 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: k === "QM" || k === "Unassigned" ? k : `ASIL ${k}` }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "st-badge info", children: v })
+          ] }, k)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { style: { margin: "0 0 4px", fontSize: 14 }, children: "Safety lifecycle coverage" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "st-muted", style: { margin: "0 0 12px", fontSize: 12 }, children: "Items per V-model level" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: ["Hazard", "Safety Goal", "Functional Safety Req", "Technical Safety Req", "Implementation", "Verification"].map((lvl) => {
+            const cnt = r.countsByLevel && r.countsByLevel[lvl] || 0;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-between", style: { fontSize: 13 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: lvl }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "st-badge", children: cnt })
+            ] }, lvl);
+          }) })
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-panel", children: [
@@ -32278,21 +32301,21 @@ Not in safety scope.`;
                         {
                           width: "170",
                           height: "56",
-                          rx: "5",
-                          fill: "#111821",
-                          stroke: isSel ? "#38bdf8" : isUp ? "#a371f7" : isDown ? "#3fb950" : accent,
+                          rx: "3",
+                          fill: "var(--ds-surface-raised, #ffffff)",
+                          stroke: isSel ? "#0c66e4" : isUp ? "#6e5dc6" : isDown ? "#22a06b" : accent,
                           strokeWidth: isSel ? 2.2 : 1.2,
                           strokeDasharray: n.isMissing ? "4 3" : void 0
                         }
                       ),
                       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("rect", { width: "4", height: "56", rx: "2", fill: accent }),
-                      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("text", { x: "12", y: "18", fill: "#e6edf3", fontSize: "11", fontFamily: "monospace", fontWeight: "700", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("text", { x: "12", y: "18", fill: "var(--ds-text, #172b4d)", fontSize: "11", fontFamily: "monospace", fontWeight: "700", children: [
                         n.key,
                         " ",
                         n.asil !== "n/a" ? `[${n.asil}]` : ""
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("text", { x: "12", y: "34", fill: "#8b949e", fontSize: "10", children: n.levelName.slice(0, 24) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("text", { x: "12", y: "48", fill: "#6e7681", fontSize: "9", children: (n.summary || "").slice(0, 26) })
+                      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("text", { x: "12", y: "34", fill: "var(--ds-text-subtle, #44546f)", fontSize: "10", children: n.levelName.slice(0, 24) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("text", { x: "12", y: "48", fill: "var(--ds-text-subtlest, #626f86)", fontSize: "9", children: (n.summary || "").slice(0, 26) })
                     ]
                   },
                   n.id
@@ -32781,9 +32804,9 @@ Not in safety scope.`;
                         {
                           width: "220",
                           height: "64",
-                          rx: n.type === "SOLUTION" ? 32 : n.type === "CONTEXT" || n.type === "ASSUMPTION" ? 14 : 4,
-                          fill: "#111821",
-                          stroke: selectedId === n.id ? "#ffffff" : dynColor,
+                          rx: n.type === "SOLUTION" ? 32 : n.type === "CONTEXT" || n.type === "ASSUMPTION" ? 14 : 3,
+                          fill: "var(--ds-surface-raised, #ffffff)",
+                          stroke: selectedId === n.id ? "#0c66e4" : dynColor,
                           strokeWidth: selectedId === n.id ? 2.2 : 1.4
                         }
                       ),
@@ -32795,8 +32818,8 @@ Not in safety scope.`;
                         " \xB7 ",
                         n.dynamicStatus || "CURRENT"
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("text", { x: "12", y: "36", fill: "#e6edf3", fontSize: "11", children: (n.title || "").slice(0, 30) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("text", { x: "12", y: "52", fill: "#8b949e", fontSize: "9", fontFamily: "monospace", children: (n.jiraKeys || []).join(", ") || "No Jira ref" })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("text", { x: "12", y: "36", fill: "var(--ds-text, #172b4d)", fontSize: "11", children: (n.title || "").slice(0, 30) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("text", { x: "12", y: "52", fill: "var(--ds-text-subtle, #44546f)", fontSize: "9", fontFamily: "monospace", children: (n.jiraKeys || []).join(", ") || "No Jira ref" })
                     ]
                   },
                   n.id
@@ -33123,26 +33146,41 @@ Not in safety scope.`;
       load("");
     }, []);
     if (state.loading && !state.res) {
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-main", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-panel", children: "Loading SafetyThread Engineering Platform\u2026" }) }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-panel", children: "Assembling the safety case\u2026" }) });
     }
     if (!state.res || !state.res.ok) {
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-main", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-banner err", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: state.res && state.res.error || "Failed to load SafetyThread workspace." }),
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-banner err", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: state.res && state.res.error || "SafetyThread could not load this project." }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), children: "Retry" })
-      ] }) }) });
+      ] }) });
     }
     const bundle = state.res.data;
-    const projectKey = bundle.readiness && bundle.readiness.projectKey;
+    const r = bundle.readiness;
+    const projectKey = r && r.projectKey;
     return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-shell", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "st-topbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-brand", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "st-brand-title", children: "SAFETYTHREAD" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "st-badge info", children: projectKey }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "st-muted", style: { fontSize: 11 }, children: "ISO 26262 Engineering Platform" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-page-header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { className: "st-page-title", children: "SafetyThread cockpit" }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "st-page-subtitle", children: [
+            "ISO 26262 traceability and safety-case readiness for ",
+            projectKey,
+            r && r.fixVersion ? `, release ${r.fixVersion}` : "",
+            "."
+          ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("nav", { className: "st-nav", children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: `st-tab ${tab === id ? "active" : ""}`, onClick: () => setTab(id), children: label }, id)) }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), disabled: state.loading, children: state.loading ? "Refreshing\u2026" : "Refresh" })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("nav", { className: "st-tabs", role: "tablist", children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        "button",
+        {
+          role: "tab",
+          "aria-selected": tab === id,
+          className: `st-tab ${tab === id ? "active" : ""}`,
+          onClick: () => setTab(id),
+          children: label
+        },
+        id
+      )) }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("main", { className: "st-main", children: [
         tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           OverviewTab,
@@ -33192,6 +33230,8 @@ Not in safety scope.`;
 
   // src/cockpit/main.jsx
   var import_jsx_runtime9 = __toESM(require_jsx_runtime());
+  import_bridge10.view.theme.enable().catch(() => {
+  });
   var rootEl = document.getElementById("root");
   if (rootEl) {
     (0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ (0, import_jsx_runtime9.jsx)(App, {}));

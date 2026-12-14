@@ -36,9 +36,7 @@ export default function App() {
   if (state.loading && !state.res) {
     return (
       <div className="st-shell">
-        <div className="st-main">
-          <div className="st-panel">Loading SafetyThread Engineering Platform…</div>
-        </div>
+        <div className="st-panel">Assembling the safety case…</div>
       </div>
     );
   }
@@ -46,40 +44,46 @@ export default function App() {
   if (!state.res || !state.res.ok) {
     return (
       <div className="st-shell">
-        <div className="st-main">
-          <div className="st-banner err">
-            <span>{(state.res && state.res.error) || 'Failed to load SafetyThread workspace.'}</span>
-            <button className="st-btn" onClick={() => load(fixVersion)}>Retry</button>
-          </div>
+        <div className="st-banner err">
+          <span>{(state.res && state.res.error) || 'SafetyThread could not load this project.'}</span>
+          <button className="st-btn" onClick={() => load(fixVersion)}>Retry</button>
         </div>
       </div>
     );
   }
 
   const bundle = state.res.data;
-  const projectKey = bundle.readiness && bundle.readiness.projectKey;
+  const r = bundle.readiness;
+  const projectKey = r && r.projectKey;
 
   return (
     <div className="st-shell">
-      <header className="st-topbar">
-        <div className="st-brand">
-          <span className="st-brand-title">SAFETYTHREAD</span>
-          <span className="st-badge info">{projectKey}</span>
-          <span className="st-muted" style={{ fontSize: 11 }}>ISO 26262 Engineering Platform</span>
+      <div className="st-page-header">
+        <div>
+          <h1 className="st-page-title">SafetyThread cockpit</h1>
+          <p className="st-page-subtitle">
+            ISO 26262 traceability and safety-case readiness for {projectKey}
+            {r && r.fixVersion ? `, release ${r.fixVersion}` : ''}.
+          </p>
         </div>
-
-        <nav className="st-nav">
-          {TABS.map(([id, label]) => (
-            <button key={id} className={`st-tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
-
         <button className="st-btn" onClick={() => load(fixVersion)} disabled={state.loading}>
           {state.loading ? 'Refreshing…' : 'Refresh'}
         </button>
-      </header>
+      </div>
+
+      <nav className="st-tabs" role="tablist">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={`st-tab ${tab === id ? 'active' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
 
       <main className="st-main">
         {tab === 'overview' && (

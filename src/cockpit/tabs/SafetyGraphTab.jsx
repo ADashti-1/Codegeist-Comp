@@ -201,20 +201,20 @@ export default function SafetyGraphTab({ explorer }) {
                     <rect
                       width="170"
                       height="56"
-                      rx="5"
-                      fill="#111821"
-                      stroke={isSel ? '#38bdf8' : isUp ? '#a371f7' : isDown ? '#3fb950' : accent}
+                      rx="3"
+                      fill="var(--ds-surface-raised, #ffffff)"
+                      stroke={isSel ? '#0c66e4' : isUp ? '#6e5dc6' : isDown ? '#22a06b' : accent}
                       strokeWidth={isSel ? 2.2 : 1.2}
                       strokeDasharray={n.isMissing ? '4 3' : undefined}
                     />
                     <rect width="4" height="56" rx="2" fill={accent} />
-                    <text x="12" y="18" fill="#e6edf3" fontSize="11" fontFamily="monospace" fontWeight="700">
+                    <text x="12" y="18" fill="var(--ds-text, #172b4d)" fontSize="11" fontFamily="monospace" fontWeight="700">
                       {n.key} {n.asil !== 'n/a' ? `[${n.asil}]` : ''}
                     </text>
-                    <text x="12" y="34" fill="#8b949e" fontSize="10">
+                    <text x="12" y="34" fill="var(--ds-text-subtle, #44546f)" fontSize="10">
                       {n.levelName.slice(0, 24)}
                     </text>
-                    <text x="12" y="48" fill="#6e7681" fontSize="9">
+                    <text x="12" y="48" fill="var(--ds-text-subtlest, #626f86)" fontSize="9">
                       {(n.summary || '').slice(0, 26)}
                     </text>
                   </g>
