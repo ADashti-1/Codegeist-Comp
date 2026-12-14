@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.js\"",
     "typecheck": "tsc -p tsconfig.json",
     "validate": "node scripts/validate-manifest.js",
     "check": "npm run validate && npm run typecheck && npm test",
