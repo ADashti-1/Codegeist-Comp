@@ -4,7 +4,6 @@
   "description": "SafetyThread: ISO 26262 functional-safety traceability, change impact and release readiness for automotive teams in Jira (Atlassian Forge).",
   "private": true,
   "license": "MIT",
-  "type": "commonjs",
   "scripts": {
     "test": "node --test test/",
     "typecheck": "tsc -p tsconfig.json",
