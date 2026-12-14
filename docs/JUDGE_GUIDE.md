@@ -20,7 +20,7 @@
   - `IMPL-001`: an untraced hotfix ("suppress AEB below 10 km/h").
   - `VER-002`: the failed ramp-limiter test.
 - Type a fix version name into the filter to scope the assessment to a release.
-- **Release baselines:** type a name (e.g. "AEB 2.3 RC1") and click **Freeze baseline**. Click **Verify & view**: SafetyThread re-computes the SHA-256 seal and confirms the snapshot is unchanged. After you fix or break something, the *Since then* column shows the difference. On a site with Confluence, **Publish to Confluence** turns a baseline into a page.
+- **Release baselines:** type a name (e.g. "AEB 2.3 RC1") and click **Freeze baseline**. Click **Verify & view**: SafetyThread re-computes the SHA-256 seal and confirms the snapshot is unchanged. After you fix or break something, the *Since then* column shows the difference. On a site with Confluence, **Publish to Confluence** turns a baseline into a page (this needs SafetyThread installed for Confluence on the same site too; the installation link offers both).
 - The footer shows how long the assessment took on your site, and the tool-qualification note (ISO 26262-8:2018 clause 11).
 
 ## 4. Change impact on an issue

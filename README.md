@@ -124,6 +124,8 @@ forge deploy -e production
 forge install -e production --product jira --site <your-site>.atlassian.net
 # after a deploy that adds scopes (e.g. the Confluence publishing scopes):
 forge install --upgrade -e production --product jira --site <your-site>.atlassian.net
+# optional, for baseline publishing on a site that has Confluence:
+forge install -e production --product confluence --site <your-site>.atlassian.net
 ```
 
 Then open any Jira project, choose **SafetyThread Cockpit** in the project sidebar, and click **Load AEB demo safety case**.
