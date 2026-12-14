@@ -40,6 +40,23 @@ resolver.define(
 );
 
 resolver.define(
+  'getTraceCandidates',
+  wrap(async ({ context }) => safety.traceCandidates({ issueKey: context.extension.issue.key })),
+);
+
+resolver.define(
+  'classifyIssue',
+  wrap(async ({ payload, context }) =>
+    safety.classifyIssue({
+      issueKey: context.extension.issue.key,
+      level: payload && payload.level,
+      asil: payload && payload.asil,
+      traceTo: payload && payload.traceTo,
+    }),
+  ),
+);
+
+resolver.define(
   'getProjectReadiness',
   wrap(async ({ payload, context }) =>
     safety.projectReadiness({ projectKey: context.extension.project.key, fixVersion: payload && payload.fixVersion }),

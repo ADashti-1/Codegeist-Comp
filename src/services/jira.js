@@ -167,6 +167,18 @@ export async function removeLabels(key, labels, { as = 'user' } = {}) {
   return readJson(res, `Unlabelling ${key}`);
 }
 
+/** Adds and removes labels in one update, so the issue never passes through a half-classified state. */
+export async function updateLabels(key, { add = [], remove = [] }, { as = 'user' } = {}) {
+  const ops = [...remove.map((l) => ({ remove: l })), ...add.map((l) => ({ add: l }))];
+  if (!ops.length) return {};
+  const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}`, {
+    method: 'PUT',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ update: { labels: ops } }),
+  });
+  return readJson(res, `Classifying ${key}`);
+}
+
 export async function getProject(projectKey, { as = 'user' } = {}) {
   const res = await requester(as).requestJira(route`/rest/api/3/project/${projectKey}`, { headers: { Accept: 'application/json' } });
   return readJson(res, `Reading project ${projectKey}`);

@@ -73,7 +73,7 @@ function topActions(gaps, n) {
 const Onboarding = ({ onSeed, seeding }) => (
   <EmptyState
     header="No safety thread in this project yet"
-    description="SafetyThread reads Jira labels (fusa-hazard, fusa-safety-goal, fusa-fsr, fusa-tsr, fusa-test, asil-a…asil-d) and issue links. Load a realistic Autonomous Emergency Braking safety case to see it in action: 19 linked issues with seeded gaps."
+    description="Start with your own work: open any work item, choose SafetyThread from its app actions, and say what it is (hazard, safety goal, requirement, code or test), its ASIL and what it traces to. Or load a realistic Autonomous Emergency Braking safety case (19 linked items with deliberate gaps) to see the whole cockpit at once."
     primaryAction={
       <Button appearance="primary" onClick={onSeed} isDisabled={seeding}>
         {seeding ? 'Creating 19 issues…' : 'Load AEB demo safety case'}

@@ -42,14 +42,105 @@ const levelBox = xcss({
   borderLeftColor: 'color.border.brand',
 });
 
-const NotInScope = ({ message }) => (
-  <SectionMessage title="Not part of a safety thread" appearance="information">
-    <Text>{message}</Text>
-    <Text>
-      To bring it into scope, label it with <Strong>fusa-hazard</Strong>, <Strong>fusa-safety-goal</Strong>, <Strong>fusa-fsr</Strong>,{' '}
-      <Strong>fusa-tsr</Strong> or <Strong>fusa-test</Strong> (plus <Strong>asil-a…asil-d</Strong>), or link it to an item that has one.
-    </Text>
-  </SectionMessage>
+const LEVEL_OPTIONS = [
+  { label: 'Hazard (HARA)', value: 'HAZ' },
+  { label: 'Safety goal', value: 'SG' },
+  { label: 'Functional safety requirement', value: 'FSR' },
+  { label: 'Technical safety requirement', value: 'TSR' },
+  { label: 'Implementation (code / design)', value: 'IMPL' },
+  { label: 'Verification (test)', value: 'TEST' },
+];
+const LEVEL_CODE_ORDER = LEVEL_OPTIONS.map((o) => o.value);
+const ASIL_OPTIONS = [
+  { label: 'Inherit from what it traces to', value: '' },
+  { label: 'ASIL D', value: 'D' },
+  { label: 'ASIL C', value: 'C' },
+  { label: 'ASIL B', value: 'B' },
+  { label: 'ASIL A', value: 'A' },
+  { label: 'QM (no ASIL)', value: 'QM' },
+];
+const LEVEL_FROM_NAME = { Hazard: 'HAZ', 'Safety Goal': 'SG', 'Functional Safety Req': 'FSR', 'Technical Safety Req': 'TSR', Implementation: 'IMPL', Verification: 'TEST' };
+
+/**
+ * Bring-your-own-data flow: classify the current issue and trace it to an
+ * existing safety item, without knowing the label scheme.
+ */
+const ClassifyForm = ({ currentLevel = null, onDone }) => {
+  const [level, setLevel] = useState(currentLevel ? LEVEL_OPTIONS.find((o) => o.value === currentLevel) : null);
+  const [asil, setAsil] = useState(ASIL_OPTIONS[0]);
+  const [trace, setTrace] = useState(null);
+  const [candidates, setCandidates] = useState(/** @type {any[] | null} */ (null));
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    invoke('getTraceCandidates').then((r) => setCandidates(/** @type {any} */ (r).ok ? /** @type {any} */ (r).data : []));
+  }, []);
+
+  // Offer what this level would normally trace up to; fall back to everything.
+  const idx = level ? LEVEL_CODE_ORDER.indexOf(level.value) : -1;
+  const pool = candidates || [];
+  const upstream = idx > 0 ? pool.filter((c) => LEVEL_CODE_ORDER.indexOf(c.level) < idx) : pool;
+  const traceOptions = (upstream.length ? upstream : pool).map((c) => ({
+    label: `${c.level} ${c.key} · ${c.summary}${c.asil ? ` (ASIL ${c.asil})` : ''}`.slice(0, 110),
+    value: c.key,
+  }));
+
+  const submit = async () => {
+    setSaving(true);
+    setMessage(null);
+    const res = /** @type {any} */ (await invoke('classifyIssue', { level: level.value, asil: asil.value, traceTo: trace && trace.value }));
+    setSaving(false);
+    if (res.ok) {
+      const d = res.data;
+      setMessage({ appearance: 'success', text: `Classified as ${d.level}${d.tracedTo ? ` and traced to ${d.tracedTo}` : ''}.` });
+      onDone();
+    } else {
+      setMessage({ appearance: 'error', text: res.error });
+    }
+  };
+
+  return (
+    <Stack space="space.100">
+      <Label labelFor="st-level">Lifecycle level</Label>
+      <Select inputId="st-level" options={LEVEL_OPTIONS} value={level} onChange={(v) => { setLevel(v); setTrace(null); }} placeholder="What is this item in the safety case?" />
+      <Label labelFor="st-asil">ASIL</Label>
+      <Select inputId="st-asil" options={ASIL_OPTIONS} value={asil} onChange={(v) => setAsil(v)} />
+      <Label labelFor="st-trace">Traces to (optional)</Label>
+      <Select
+        inputId="st-trace"
+        options={traceOptions}
+        value={trace}
+        onChange={(v) => setTrace(v)}
+        isClearable
+        isLoading={candidates === null}
+        placeholder={candidates && !candidates.length ? 'No safety items in this project yet' : 'Pick the item this one refines, implements or verifies'}
+      />
+      <Inline>
+        <Button appearance="primary" isDisabled={!level || saving} onClick={submit}>
+          {saving ? 'Saving…' : 'Apply'}
+        </Button>
+      </Inline>
+      {message ? (
+        <SectionMessage appearance={message.appearance}>
+          <Text>{message.text}</Text>
+        </SectionMessage>
+      ) : null}
+      <Text size="small" color="color.text.subtle">
+        Stored as ordinary Jira labels (fusa-*, asil-*) and an issue link, so JQL, boards and other tools see the same thing.
+      </Text>
+    </Stack>
+  );
+};
+
+const NotInScope = ({ message, onDone }) => (
+  <Stack space="space.200">
+    <SectionMessage title="Not part of a safety thread yet" appearance="information">
+      <Text>{message}</Text>
+      <Text>Say what this item is in the safety case and what it traces to. SafetyThread then analyses it with the rest of the thread.</Text>
+    </SectionMessage>
+    <ClassifyForm onDone={onDone} />
+  </Stack>
 );
 
 const Headline = ({ impact }) => {
@@ -85,7 +176,7 @@ const SuspectBanner = ({ data }) => {
   }
   if (suspectDownstream && suspectDownstream.length) {
     return (
-      <SectionMessage appearance="warning" title={`${suspectDownstream.length} test(s) in this thread are suspect`}>
+      <SectionMessage appearance="warning" title={`${plural(suspectDownstream.length, 'test')} in this thread ${suspectDownstream.length === 1 ? 'is' : 'are'} suspect`}>
         <Text>{`${suspectDownstream.join(', ')} passed before an upstream change and must be re-run before this thread counts as verified.`}</Text>
       </SectionMessage>
     );
@@ -162,7 +253,7 @@ const ImpactTab = ({ impact }) => (
   </Stack>
 );
 
-const ThreadTab = ({ thread }) => (
+const ThreadTab = ({ thread, level, onChanged }) => (
   <Stack space="space.150">
     {LEVEL_ORDER.filter((l) => thread.byLevel[l] && thread.byLevel[l].length).map((level) => (
       <Box key={level} xcss={levelBox}>
@@ -185,6 +276,8 @@ const ThreadTab = ({ thread }) => (
         </Stack>
       </Box>
     ))}
+    <Heading size="xsmall">Reclassify or add a trace</Heading>
+    <ClassifyForm currentLevel={LEVEL_FROM_NAME[level] || null} onDone={onChanged} />
   </Stack>
 );
 
@@ -376,7 +469,7 @@ const App = () => {
     );
   }
   const data = res.data;
-  if (!data.impact.inSafetyScope) return <NotInScope message={data.impact.message} />;
+  if (!data.impact.inSafetyScope) return <NotInScope message={data.impact.message} onDone={load} />;
   const { impact } = data;
   const latest = data.latestRecord;
 
@@ -415,7 +508,7 @@ const App = () => {
         </TabPanel>
         <TabPanel>
           <Box xcss={tabBody}>
-            <ThreadTab thread={data.thread} />
+            <ThreadTab thread={data.thread} level={impact.level} onChanged={load} />
           </Box>
         </TabPanel>
         <TabPanel>

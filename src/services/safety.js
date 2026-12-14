@@ -242,6 +242,60 @@ async function runPool(jobs, size) {
   return results;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Bring your own data: classify an issue and trace it into a thread           */
+/* -------------------------------------------------------------------------- */
+
+const LEVEL_CODES = ['HAZ', 'SG', 'FSR', 'TSR', 'IMPL', 'TEST'];
+const ASIL_CODES = ['QM', 'A', 'B', 'C', 'D'];
+const ASIL_LABEL_RE = /^asil-(qm|a|b|c|d)$/i;
+
+/** Safety items in the issue's project it can be traced to, most upstream first. */
+export async function traceCandidates({ issueKey, as = 'user' }) {
+  const key = jira.normaliseIssueKey(issueKey);
+  const graph = await jira.loadGraph({ projectKey: projectOf(key), as });
+  return [...graph.nodes.values()]
+    .filter((n) => n.key !== key && n.level !== LEVELS.VERIFICATION)
+    .sort((a, b) => a.level - b.level || a.key.localeCompare(b.key, undefined, { numeric: true }))
+    .slice(0, 200)
+    .map((n) => ({ key: n.key, summary: n.summary, level: LEVEL_CODES[n.level], asil: n.asil || null }));
+}
+
+/**
+ * Puts an issue into the safety lifecycle: sets its level label (replacing any
+ * other level label), optionally its ASIL (empty = inherit from what it traces
+ * to), and optionally links it to an existing safety item.
+ */
+export async function classifyIssue({ issueKey, level, asil, traceTo, as = 'user' }) {
+  const key = jira.normaliseIssueKey(issueKey);
+  const idx = LEVEL_CODES.indexOf(String(level || '').toUpperCase());
+  if (idx < 0) throw new jira.UserError(`Choose a lifecycle level: ${LEVEL_CODES.join(', ')}.`);
+  const asilCode = asil ? String(asil).toUpperCase().replace(/^ASIL[\s-]*/, '') : null;
+  if (asilCode && !ASIL_CODES.includes(asilCode)) throw new jira.UserError('ASIL must be QM, A, B, C or D (or empty to inherit).');
+  const target = traceTo ? jira.normaliseIssueKey(traceTo) : null;
+  if (target === key) throw new jira.UserError('An item cannot trace to itself.');
+
+  const issue = await jira.getIssue(key, { as });
+  const current = (issue.fields && issue.fields.labels) || [];
+  const levelLabel = jira.ROLE_LABEL_LIST[idx];
+  const remove = current.filter((l) => (jira.ROLE_LABEL_LIST.includes(l.toLowerCase()) && l.toLowerCase() !== levelLabel) || (asilCode && ASIL_LABEL_RE.test(l) && l.toLowerCase() !== `asil-${asilCode.toLowerCase()}`));
+  const add = [levelLabel, ...(asilCode ? [`asil-${asilCode.toLowerCase()}`] : [])].filter((l) => !current.map((c) => c.toLowerCase()).includes(l));
+  await jira.updateLabels(key, { add, remove }, { as });
+
+  let linked = false;
+  if (target) {
+    const already = (issue.fields.issuelinks || []).some((l) => ((l.outwardIssue || l.inwardIssue) || {}).key === target);
+    if (!already) {
+      const types = await jira.getLinkTypes({ as });
+      const type = (types.find((t) => t.name === 'Relates') || types[0] || {}).name;
+      if (!type) throw new jira.UserError('No issue link types are configured in this Jira site.');
+      await jira.linkIssues(target, key, type, { as });
+      linked = true;
+    }
+  }
+  return { issueKey: key, level: LEVEL_NAMES[idx], added: add, removed: remove, tracedTo: target, linked };
+}
+
 /**
  * Creates the AEB demo safety case in a project. Idempotent and resumable per
  * project: items, links and transitions that already exist are kept, and only

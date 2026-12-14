@@ -96,7 +96,7 @@ Prerequisites: Node.js 22 or 24 (Forge CLI requirement), `npm install -g @forge/
 
 ```powershell
 npm install
-npm run check          # manifest validation + type check + 28 tests
+npm run check          # manifest validation + type check + 29 tests
 forge login            # your Atlassian email + API token
 forge register         # replaces the placeholder app.id in manifest.yml
 forge deploy -e production

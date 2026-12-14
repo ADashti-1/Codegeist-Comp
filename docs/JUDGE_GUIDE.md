@@ -33,15 +33,23 @@
 3. The cockpit now counts 1 suspect test and a new `VER-004` blocker (ISO 26262-8 cl. 8).
 4. Move the test to *In Progress* and back to *Done* (a re-run): the flag clears itself.
 
-## 6. Ask the Rovo agent
+## 6. Your own data, no demo (2 minutes)
+The demo is a shortcut, not a requirement. Everything works on ordinary work items:
+1. Create two plain work items in any project, e.g. "Steering must not apply unintended torque" and "Limit Lane Keep Assist torque to 3 Nm".
+2. Open the first, choose **SafetyThread** from its app actions. It says *Not part of a safety thread yet* and offers a form: choose **Safety goal** and **ASIL C**, then **Apply**.
+3. Open the second: choose **Functional safety requirement**, leave ASIL on *Inherit*, and in **Traces to** pick the goal. Apply.
+4. The panel now shows the requirement inheriting **ASIL C**, its goal at risk, and a finding that it has no technical requirement or test yet, each with a fix and an ISO clause. The cockpit for that project shows the same thread.
+5. The classification is stored as ordinary Jira labels and an issue link, so JQL, boards and the Rovo agent all see it. Use **Thread → Reclassify or add a trace** to keep building the chain.
+
+## 7. Ask the Rovo agent
 Open Rovo chat, pick **Safety Assessor**, and try:
 - "What is the safety impact of changing <ramp limiter issue key>?"
 - "Is <project key> ready for the next safety release?"
 - "Which ASIL D findings are open in <project key>?"
 - "Record an impact analysis on <key>: approved with conditions, re-run the HIL test after the fix." The agent asks you to confirm before it records anything.
 
-## 7. Optional: the release gate
+## 8. Optional: the release gate
 Project settings → Workflows → edit the transition into *Done* → **Add validator** → **SafetyThread ASIL C/D release gate**. Moving an ASIL C/D implementation to Done is now blocked until an approved impact analysis exists and no blocking findings remain.
 
-## 8. Optional: MCP
+## 9. Optional: MCP
 The app exposes **SafetyThread MCP** (`rovo:mcp`) with 5 read-only tools: analyze-change-impact, get-safety-thread, find-traceability-gaps, assess-release-readiness and get-safety-evidence. Once an admin enables Forge MCP exposure for the site, any MCP client (IDE agent, Claude, etc.) can query the safety case before writing code.

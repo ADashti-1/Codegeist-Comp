@@ -87,6 +87,49 @@ test('seed demo resumes an interrupted run without duplicating issues or links',
   assert.equal(third.data.flagship, again.data.flagship);
 });
 
+test('bring your own data: classify plain issues into a thread from the panel', async () => {
+  // A project with no demo data: two ordinary Jira issues, no labels, no links.
+  const mk = (n, summary, labels = []) => {
+    const key = `BYO-${n}`;
+    fake.__state.issues.set(key, { id: String(90000 + n), key, project: 'BYO', summary, labels, cat: 'new', type: 'Task', links: [] });
+    return key;
+  };
+  const goal = mk(1, 'Steering must not apply unintended torque');
+  const req = mk(2, 'Limit LKA torque to 3 Nm', ['customer-req']);
+  const panel = (fn, key, payload) => callResolver(fn, payload, { issue: { key } });
+
+  const before = await panel('getIssueAnalysis', goal);
+  assert.equal(before.data.impact.inSafetyScope, false);
+
+  const g = await panel('classifyIssue', goal, { level: 'SG', asil: 'C' });
+  assert.equal(g.ok, true, g.error);
+  assert.deepEqual(fake.__state.issues.get(goal).labels.sort(), ['asil-c', 'fusa-safety-goal']);
+
+  const candidates = await panel('getTraceCandidates', req);
+  assert.equal(candidates.ok, true, candidates.error);
+  assert.deepEqual(candidates.data.map((c) => `${c.level} ${c.key} ${c.asil}`), [`SG ${goal} C`]);
+
+  const r = await panel('classifyIssue', req, { level: 'FSR', asil: '', traceTo: goal });
+  assert.equal(r.ok, true, r.error);
+  assert.equal(r.data.linked, true);
+  assert.deepEqual(fake.__state.issues.get(req).labels.sort(), ['customer-req', 'fusa-fsr']); // unrelated labels kept
+  const after = await panel('getIssueAnalysis', req);
+  assert.equal(after.data.impact.inSafetyScope, true);
+  assert.equal(after.data.impact.asil, 'C'); // inherited from the goal
+  assert.equal(after.data.impact.asilSource, 'inherited');
+
+  // Reclassifying replaces the level label instead of stacking a second one; re-tracing does not duplicate the link.
+  const again = await panel('classifyIssue', req, { level: 'TSR', traceTo: goal });
+  assert.equal(again.data.linked, false);
+  assert.deepEqual(fake.__state.issues.get(req).labels.sort(), ['customer-req', 'fusa-tsr']);
+  assert.equal(fake.__state.issues.get(req).links.length, 1);
+
+  // Bad input is a clear user error, not a crash.
+  assert.match((await panel('classifyIssue', req, { level: 'BOGUS' })).error, /Choose a lifecycle level/);
+  assert.match((await panel('classifyIssue', req, { level: 'TSR', traceTo: req })).error, /cannot trace to itself/);
+  assert.match((await panel('classifyIssue', req, { level: 'TSR', asil: 'E' })).error, /ASIL must be/);
+});
+
 test('project readiness through the resolver', async () => {
   const r = await callResolver('getProjectReadiness', {}, { project: { key: 'AEB' } });
   assert.equal(r.ok, true, r.error);

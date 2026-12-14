@@ -38,7 +38,7 @@ SafetyThread turns ordinary Jira issues, labels and links into a living ISO 2626
 - **Safety Assessor Rovo agent**, with an ISO 26262 impact-analysis skill: "Is AEB ready for release 2.3?", "What does changing AEB-14 affect?"
 - **SafetyThread MCP server**, so coding agents in the IDE can check safety relevance *before* they change code.
 
-There's no setup: SafetyThread uses labels (`fusa-*`, `asil-*`) and any link type, and follows chains across projects. One click loads a realistic Autonomous Emergency Braking safety case so anyone can try it in 30 seconds.
+There's no setup and no admin work. Any engineer can bring an existing work item into the safety case from its panel: choose its lifecycle level, its ASIL (or inherit it) and what it traces to. SafetyThread stores that as ordinary labels (`fusa-*`, `asil-*`) and an issue link, works with any link type and follows chains across projects. Teams that already label their issues need no change at all. One click loads a realistic Autonomous Emergency Braking safety case so anyone can try it in 30 seconds.
 
 ## How we built it
 
@@ -50,7 +50,7 @@ There's no setup: SafetyThread uses labels (`fusa-*`, `asil-*`) and any link typ
 - **Jira REST v3:** the enhanced `/search/jql` with token pagination, 3-hop cross-project link expansion, bulk issue creation for the demo, comments and labels.
 - **Forge KVS** for the impact-analysis audit trail.
 - **A pure rules engine** (`domain/model.js`) shared by every surface, so the panel, cockpit, agent, MCP and gate always give the same answer.
-- **Quality:** 28 automated tests, including the full suspect-link lifecycle (flag, no double-flag, gate blocks, re-run clears). The integration suite bundles the real backend and runs it against an in-memory Jira and Teamwork Graph. Every UI Kit prop is type-checked against `@forge/react` types, and the manifest is validated with Forge's own validator.
+- **Quality:** 29 automated tests, including the full suspect-link lifecycle (flag, no double-flag, gate blocks, re-run clears). The integration suite bundles the real backend and runs it against an in-memory Jira and Teamwork Graph. Every UI Kit prop is type-checked against `@forge/react` types, and the manifest is validated with Forge's own validator.
 
 ## Challenges we ran into
 
