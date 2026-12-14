@@ -1,6 +1,6 @@
 # Launch checklist: what you need to do
 
-All code is written and verified offline: manifest valid, type check clean, 40/40 tests. The steps below need your Atlassian account, so only you can do them.
+All code is written and verified offline: manifest valid, type check clean, 42/42 tests. The steps below need your Atlassian account, so only you can do them.
 
 ## 1. Atlassian developer site (5 min)
 - [ ] Create a free cloud developer site: https://go.atlassian.com/cloud-dev (Jira). Free-plan sites have no Rovo, so for the Rovo agent use a Forge demo site as well: `forge site provision` (Jira, Confluence and Rovo, active 90 days), then `forge install -e production --demo-site --product jira` (and `--product confluence` for baseline publishing).

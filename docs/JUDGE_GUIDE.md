@@ -10,17 +10,20 @@
 3. Click **Load AEB demo safety case**. SafetyThread creates 19 linked issues: an Autonomous Emergency Braking safety case with hazards, ASIL B and D safety goals, requirements, implementation and HIL/vehicle tests. Realistic defects are seeded on purpose.
 
 ## 3. Explore the cockpit
-- The **verdict** comes first: *Not ready*, because blocking findings are open. The verdict depends only on blockers, never on the score.
+The cockpit has six tabs: Overview, Traceability, Findings, Baselines, AI Assessor and Rules.
+- **Overview:** the **verdict** comes first: *Not ready*, because blocking findings are open. The verdict depends only on blockers, never on the score.
 - **Traceability health** is the secondary score. Click **How is this calculated?** to see every point: ASIL weights, items per ASIL, points earned and the blocker penalty.
-- In the **Traceability matrix**, the ASIL D goal "Avoid unintended AEB deceleration" is only partly verified because a HIL test failed.
-- **Next best actions** lists the three findings to fix first.
-- **Findings** lists every rule violation with a concrete fix and the ISO 26262:2018 part and clause it comes from. Try to spot:
+- **Next best actions** lists the three root causes to fix first; **See all findings** opens the Findings tab.
+- **Traceability:** the ASIL D goal "Avoid unintended AEB deceleration" is only partly verified because a HIL test failed.
+- **Findings** lists every rule violation with a concrete fix and the ISO 26262:2018 part and clause it comes from. The severity buttons show only blockers or only majors. Try to spot:
   - `ASIL-001`: an ASIL A requirement under an ASIL B goal with no decomposition declared.
   - `HAZ-001`: the Lane Keep Assist hazard with no safety goal.
   - `IMPL-001`: an untraced hotfix ("suppress AEB below 10 km/h").
   - `VER-002`: the failed ramp-limiter test.
-- Type a fix version name into the filter to scope the assessment to a release.
-- **Release baselines:** type a name (e.g. "AEB 2.3 RC1") and click **Freeze baseline**. Click **Verify & view**: SafetyThread re-computes the SHA-256 seal and confirms the snapshot is unchanged. After you fix or break something, the *Since then* column shows the difference. On a site with Confluence, **Publish to Confluence** turns a baseline into a page (this needs SafetyThread installed for Confluence on the same site too; the installation link offers both).
+- Type a fix version name into the field at the top and click **Assess** to scope every tab to a release.
+- **Baselines:** type a name (e.g. "AEB 2.3 RC1") and click **Freeze baseline**. Click **Verify & view**: SafetyThread re-computes the SHA-256 seal and confirms the snapshot is unchanged. After you fix or break something, the *Since then* column shows the difference. On a site with Confluence, **Publish to Confluence** turns a baseline into a page (this needs SafetyThread installed for Confluence on the same site too; the installation link offers both).
+- **AI Assessor:** what the Rovo agent can do, what to ask it, and the guardrail: it drafts, people decide.
+- **Rules:** all 13 rules with severity and ISO 26262 clause, the labels SafetyThread reads, and how to add the release gate.
 - The footer shows how long the assessment took on your site, and the tool-qualification note (ISO 26262-8:2018 clause 11).
 
 ## 4. Change impact on an issue

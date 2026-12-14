@@ -254,3 +254,77 @@ test('thread fingerprint changes with the item or anything upstream, not with st
   assert.equal(fp(edit('TEST-2', (x) => ({ ...x, labels: x.labels.filter((l) => l !== 'test-failed') }))), base);
   assert.equal(m.threadFingerprint(m.buildGraph(issues), 'AEB-999'), null);
 });
+
+/* ------------------------------ rule catalogue ----------------------------- */
+
+const { RULE_CATALOGUE } = require('../src/domain/rule-catalogue');
+
+/** Issue fixture: done unless `open`; links are outward to `links`. */
+const mkItem = (key, labels, links = [], open = false) => ({
+  key,
+  fields: {
+    summary: key,
+    labels,
+    status: open ? { name: 'To Do', statusCategory: { key: 'new' } } : { name: 'Done', statusCategory: { key: 'done' } },
+    issuelinks: links.map((k) => ({ type: { name: 'Relates' }, outwardIssue: { key: k } })),
+  },
+});
+
+/** One graph that breaks every rule, at ASIL D and at ASIL A where severity depends on ASIL. */
+const everyRuleBroken = () =>
+  m.buildGraph([
+    mkItem('H-1', ['fusa-hazard']),
+    mkItem('G-0', ['fusa-safety-goal']),
+    mkItem('I-0', ['fusa-impl']),
+    mkItem('HD', ['fusa-hazard'], ['GD']),
+    mkItem('GD', ['fusa-safety-goal', 'asil-d'], ['FD1', 'FD2', 'FD3', 'FD4', 'FD5', 'FD6', 'FD7']),
+    mkItem('FD1', ['fusa-fsr']),
+    mkItem('FD2', ['fusa-fsr'], ['TD2']),
+    mkItem('TD2', ['fusa-tsr']),
+    mkItem('FD3', ['fusa-fsr'], ['ID3']),
+    mkItem('ID3', ['fusa-impl'], ['XD3']),
+    mkItem('XD3', ['fusa-test', 'test-failed']),
+    mkItem('FD4', ['fusa-fsr'], ['ID4']),
+    mkItem('ID4', ['fusa-impl'], ['XD4']),
+    mkItem('XD4', ['fusa-test', 'fusa-suspect']),
+    mkItem('FD5', ['fusa-fsr'], ['ID5']),
+    mkItem('ID5', ['fusa-impl'], ['XD5'], true),
+    mkItem('XD5', ['fusa-test'], [], true),
+    mkItem('FD6', ['fusa-fsr', 'asil-b']),
+    mkItem('FD7', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['ID7']),
+    mkItem('ID7', ['fusa-impl'], ['XD7']),
+    mkItem('XD7', ['fusa-test']),
+    mkItem('GA', ['fusa-safety-goal', 'asil-a'], ['FA1', 'FA2', 'FA4']),
+    mkItem('FA1', ['fusa-fsr']),
+    mkItem('FA2', ['fusa-fsr'], ['TA2']),
+    mkItem('TA2', ['fusa-tsr']),
+    mkItem('FA4', ['fusa-fsr'], ['IA4']),
+    mkItem('IA4', ['fusa-impl'], ['XA4']),
+    mkItem('XA4', ['fusa-test', 'fusa-suspect']),
+  ]);
+
+test('rule catalogue lists exactly the rules the engine has, each with its ISO 26262 reference', () => {
+  assert.deepEqual(RULE_CATALOGUE.map((r) => r.id).sort(), Object.keys(m.RULE_REFS).sort());
+  for (const r of RULE_CATALOGUE) {
+    assert.equal(r.ref, m.RULE_REFS[r.id]);
+    assert.ok(['blocker', 'major', 'asil'].includes(r.severity), r.id);
+    assert.ok(r.checks.length > 20 && r.scope, r.id);
+  }
+});
+
+test('rule catalogue severities match what the engine reports, and every rule can fire', () => {
+  const bySeverity = new Map(RULE_CATALOGUE.map((r) => [r.id, r.severity]));
+  const gaps = [...m.findGaps(everyRuleBroken()), ...m.findGaps(graph())];
+  const fired = new Set();
+  for (const g of gaps) {
+    const expected = bySeverity.get(g.ruleId);
+    assert.ok(expected, `${g.ruleId} is missing from the catalogue`);
+    const want = expected === 'asil' ? (g.asil === 'C' || g.asil === 'D' ? 'blocker' : 'major') : expected;
+    assert.equal(g.severity, want, `${g.ruleId} on ${g.key} (ASIL ${g.asil})`);
+    fired.add(`${g.ruleId}|${g.severity}`);
+  }
+  for (const r of RULE_CATALOGUE) {
+    const levels = r.severity === 'asil' ? ['blocker', 'major'] : [r.severity];
+    for (const s of levels) assert.ok(fired.has(`${r.id}|${s}`), `${r.id} never fired as ${s}`);
+  }
+});

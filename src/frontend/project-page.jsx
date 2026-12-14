@@ -19,10 +19,18 @@ import ForgeReconciler, {
   EmptyState,
   Select,
   Link,
+  Tabs,
+  TabList,
+  Tab,
+  TabPanel,
+  List,
+  ListItem,
+  Code,
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { AsilLozenge, SeverityLozenge, IssueLink, StatCard } from './shared';
+import { RULE_CATALOGUE } from '../domain/rule-catalogue';
 
 const VERDICT = {
   READY: { appearance: 'success', text: 'Ready for release' },
@@ -91,6 +99,7 @@ const App = () => {
   const [seeding, setSeeding] = useState(false);
   const [seedMsg, setSeedMsg] = useState(null);
   const [showScore, setShowScore] = useState(false);
+  const [tab, setTab] = useState(0);
 
   const load = useCallback(async (version) => {
     setState((s) => ({ ...s, loading: true }));
@@ -160,78 +169,149 @@ const App = () => {
   const r = res.data;
   const verdict = VERDICT[r.verdict];
 
-  const header = (
-    <Stack space="space.100">
-      <Text color="color.text.subtle">
-        ISO 26262 traceability and safety-case readiness for {r.projectKey}
-        {r.fixVersion ? `, release ${r.fixVersion}` : ''}.
-      </Text>
-      {seedMsg ? (
-        <SectionMessage appearance={seedMsg.appearance}>
-          <Text>{seedMsg.text}</Text>
-        </SectionMessage>
-      ) : null}
-    </Stack>
+  const subtitle = (
+    <Text color="color.text.subtle">
+      ISO 26262 traceability and safety-case readiness for {r.projectKey}
+      {r.fixVersion ? `, release ${r.fixVersion}` : ''}.
+    </Text>
   );
+  const seedBanner = seedMsg ? (
+    <SectionMessage appearance={seedMsg.appearance}>
+      <Text>{seedMsg.text}</Text>
+    </SectionMessage>
+  ) : null;
 
   if (r.verdict === 'NO_DATA' && !r.fixVersion) {
     return (
       <Stack space="space.300">
-        {header}
+        <Stack space="space.100">
+          {subtitle}
+          {seedBanner}
+        </Stack>
         <Onboarding onSeed={seed} seeding={seeding} />
       </Stack>
     );
   }
 
-  const asilName = (k) => (k === 'QM' ? 'QM' : k === 'Unassigned' ? 'No ASIL' : `ASIL ${k}`);
-  const asilData = ['D', 'C', 'B', 'A', 'QM', 'Unassigned']
-    .filter((k) => r.asilDistribution[k] > 0)
-    .map((k) => ({ asil: asilName(k), label: asilName(k), value: r.asilDistribution[k] }));
-  const levelData = LEVEL_ORDER.map((l) => ({ level: LEVEL_SHORT[l], count: r.countsByLevel[l] || 0, kind: 'Items' }));
   const actions = topActions(r.gaps, 3);
 
   return (
-    <Stack space="space.300">
-      {header}
+    <Stack space="space.200">
+      <Inline space="space.200" alignBlock="end" spread="space-between" shouldWrap>
+        {subtitle}
+        <Inline space="space.100" alignBlock="end">
+          <Stack space="space.050">
+            <Label labelFor="fixVersion">Fix version (optional)</Label>
+            <Textfield id="fixVersion" value={fixVersion} placeholder="e.g. AEB 2.3" onChange={(e) => setFixVersion(e.target.value)} />
+          </Stack>
+          <Button
+            onClick={() => {
+              setAppliedVersion(fixVersion.trim());
+              load(fixVersion.trim());
+            }}
+            isDisabled={state.loading}
+          >
+            {state.loading ? 'Loading…' : 'Assess'}
+          </Button>
+        </Inline>
+      </Inline>
+      {seedBanner}
       {r.timing && r.timing.capped ? (
         <SectionMessage appearance="warning" title={`Showing the first ${r.timing.maxIssues} safety items`}>
           <Text>This project has more safety items than one assessment loads. Scope the assessment to a fix version for a complete picture of a release.</Text>
         </SectionMessage>
       ) : null}
 
+      <Tabs id="safetythread-cockpit-tabs" selected={tab} onChange={(index) => setTab(index)}>
+        <TabList>
+          <Tab>Overview</Tab>
+          <Tab>Traceability</Tab>
+          <Tab>{`Findings (${r.gaps.length})`}</Tab>
+          <Tab>Baselines</Tab>
+          <Tab>AI Assessor</Tab>
+          <Tab>Rules</Tab>
+        </TabList>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <OverviewTab r={r} verdict={verdict} actions={actions} showScore={showScore} onToggleScore={() => setShowScore(!showScore)} onShowFindings={() => setTab(FINDINGS_TAB)} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <TraceabilityTab matrix={r.matrix} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <FindingsTab gaps={r.gaps} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <Baselines fixVersion={r.fixVersion} current={r} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <AssessorTab projectKey={r.projectKey} />
+          </Box>
+        </TabPanel>
+        <TabPanel>
+          <Box xcss={tabBody}>
+            <RulesTab />
+          </Box>
+        </TabPanel>
+      </Tabs>
+
+      <Stack space="space.100">
+        <Inline space="space.100" alignBlock="center">
+          <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
+            {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
+          </Button>
+          <Text size="small" color="color.text.subtle">
+            Live suspect-link monitoring is on: editing a requirement flags its passed tests for re-run. Ask the Safety Assessor in Rovo: "Is {r.projectKey} ready for the next safety release?"
+          </Text>
+        </Inline>
+        {r.timing ? (
+          <Text size="small" color="color.text.subtlest">
+            {`Assessed ${r.timing.items} safety items in ${r.timing.loadMs + r.timing.analyseMs} ms (Jira load ${r.timing.loadMs} ms, rules ${r.timing.analyseMs} ms).`}
+          </Text>
+        ) : null}
+        <Text size="small" color="color.text.subtlest">{r.toolNote}</Text>
+      </Stack>
+    </Stack>
+  );
+};
+
+const tabBody = xcss({ paddingTop: 'space.200' });
+const FINDINGS_TAB = 2;
+
+/** Verdict, health score, headline numbers, next best actions and charts. */
+const OverviewTab = ({ r, verdict, actions, showScore, onToggleScore, onShowFindings }) => {
+  const asilName = (k) => (k === 'QM' ? 'QM' : k === 'Unassigned' ? 'No ASIL' : `ASIL ${k}`);
+  const asilData = ['D', 'C', 'B', 'A', 'QM', 'Unassigned']
+    .filter((k) => r.asilDistribution[k] > 0)
+    .map((k) => ({ asil: asilName(k), label: asilName(k), value: r.asilDistribution[k] }));
+  const levelData = LEVEL_ORDER.map((l) => ({ level: LEVEL_SHORT[l], count: r.countsByLevel[l] || 0, kind: 'Items' }));
+
+  return (
+    <Stack space="space.300">
       <Box xcss={hero}>
         <Stack space="space.200">
-          <Inline space="space.200" alignBlock="start" spread="space-between" shouldWrap>
-            <Stack space="space.100">
-              <Inline space="space.150" alignBlock="center">
-                <Heading size="xlarge">{verdict.text}</Heading>
-                <Lozenge appearance={verdict.appearance} isBold>{r.blockers ? plural(r.blockers, 'blocker') : r.majors ? plural(r.majors, 'major finding') : 'no open findings'}</Lozenge>
-              </Inline>
-              <Text>{r.verdictReason}</Text>
-            </Stack>
-            <Inline space="space.100" alignBlock="end">
-              <Stack space="space.050">
-                <Label labelFor="fixVersion">Fix version (optional)</Label>
-                <Textfield id="fixVersion" value={fixVersion} placeholder="e.g. AEB 2.3" onChange={(e) => setFixVersion(e.target.value)} />
-              </Stack>
-              <Button
-                onClick={() => {
-                  setAppliedVersion(fixVersion.trim());
-                  load(fixVersion.trim());
-                }}
-                isDisabled={state.loading}
-              >
-                {state.loading ? 'Loading…' : 'Assess'}
-              </Button>
+          <Stack space="space.100">
+            <Inline space="space.150" alignBlock="center">
+              <Heading size="xlarge">{verdict.text}</Heading>
+              <Lozenge appearance={verdict.appearance} isBold>{r.blockers ? plural(r.blockers, 'blocker') : r.majors ? plural(r.majors, 'major finding') : 'no open findings'}</Lozenge>
             </Inline>
-          </Inline>
+            <Text>{r.verdictReason}</Text>
+          </Stack>
           <Stack space="space.075">
             <Inline space="space.100" alignBlock="center" spread="space-between">
               <Text>
                 <Strong>{`Traceability health ${r.score}/100`}</Strong>
                 {' · secondary indicator: the verdict above is set by open findings, never by this number.'}
               </Text>
-              <Button appearance="subtle" onClick={() => setShowScore(!showScore)}>
+              <Button appearance="subtle" onClick={onToggleScore}>
                 {showScore ? 'Hide calculation' : 'How is this calculated?'}
               </Button>
             </Inline>
@@ -255,7 +335,7 @@ const App = () => {
             <Stack space="space.050">
               <Heading size="small">Next best actions</Heading>
               <Text size="small" color="color.text.subtle">
-                {`Fix these first: highest severity and ASIL, one line per root cause.${actions.remaining ? ` ${actions.remaining} more in Findings below.` : ''}`}
+                {`Fix these first: highest severity and ASIL, one line per root cause.${actions.remaining ? ` ${actions.remaining} more in the Findings tab.` : ''}`}
               </Text>
             </Stack>
             {actions.top.map((g, i) => (
@@ -277,6 +357,11 @@ const App = () => {
                 </Stack>
               </Inline>
             ))}
+            <Inline>
+              <Button appearance="subtle" onClick={onShowFindings}>
+                {`See all ${plural(r.gaps.length, 'finding')}`}
+              </Button>
+            </Inline>
           </Stack>
         </Box>
       ) : (
@@ -303,117 +388,315 @@ const App = () => {
           <BarChart title="Safety lifecycle coverage" subtitle="Items per V-model level: hazard → goal → FSR → TSR → implementation → test" data={levelData} xAccessor="level" yAccessor="count" colorAccessor="kind" height={300} />
         </Box>
       </Inline>
-
-      <Stack space="space.100">
-        <Heading size="medium">Traceability matrix by safety goal</Heading>
-        <DynamicTable
-          head={{
-            cells: [
-              { key: 'g', content: 'Safety goal' },
-              { key: 'a', content: 'ASIL' },
-              { key: 'h', content: 'Hazards' },
-              { key: 'q', content: 'Reqs' },
-              { key: 'i', content: 'Impl' },
-              { key: 't', content: 'Tests (pass/fail/suspect)' },
-              { key: 'c', content: 'Verified' },
-            ],
-          }}
-          rows={r.matrix.map((m) => ({
-            key: m.key,
-            cells: [
-              {
-                key: 'g',
-                content: (
-                  <Inline space="space.100" shouldWrap>
-                    <IssueLink issueKey={m.key} />
-                    <Text>{m.summary}</Text>
-                  </Inline>
-                ),
-              },
-              { key: 'a', content: <AsilLozenge asil={m.asil} /> },
-              { key: 'h', content: m.hazards.join(', ') || '—' },
-              { key: 'q', content: String(m.requirements) },
-              { key: 'i', content: String(m.implementations) },
-              { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests}/${m.suspectTests || 0})` },
-              {
-                key: 'c',
-                content: (
-                  <Lozenge appearance={m.coverage === 100 ? 'success' : m.coverage >= 50 ? 'moved' : 'removed'} isBold>
-                    {`${m.coverage}%`}
-                  </Lozenge>
-                ),
-              },
-            ],
-          }))}
-          emptyView={<Text>No safety goals found.</Text>}
-        />
-      </Stack>
-
-      <Stack space="space.100">
-        <Heading size="medium">{`Findings (${r.gaps.length})`}</Heading>
-        <Text color="color.text.subtle">Ordered by severity and ASIL. Each finding says exactly what to fix.</Text>
-        <DynamicTable
-          rowsPerPage={15}
-          head={{
-            cells: [
-              { key: 's', content: 'Severity' },
-              { key: 'r', content: 'Rule' },
-              { key: 'k', content: 'Issue' },
-              { key: 'a', content: 'ASIL' },
-              { key: 'm', content: 'Problem' },
-              { key: 'f', content: 'Fix' },
-              { key: 'ref', content: 'ISO 26262 ref.' },
-            ],
-          }}
-          rows={r.gaps.map((g, i) => ({
-            key: `${g.ruleId}-${g.key}-${i}`,
-            cells: [
-              { key: 's', content: <SeverityLozenge severity={g.severity} /> },
-              { key: 'r', content: g.ruleId },
-              {
-                key: 'k',
-                content: (
-                  <Stack space="space.0">
-                    <IssueLink issueKey={g.key} />
-                    <Text size="small" color="color.text.subtle">{LEVEL_SHORT[g.level] || g.level}</Text>
-                  </Stack>
-                ),
-              },
-              { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
-              { key: 'm', content: g.message },
-              { key: 'f', content: g.fix },
-              { key: 'ref', content: <Text size="small" color="color.text.subtle">{g.ref}</Text> },
-            ],
-          }))}
-          emptyView={
-            <Text>
-              <Strong>No findings.</Strong> Every hazard, goal and requirement is traced and verified.
-            </Text>
-          }
-        />
-      </Stack>
-
-      <Baselines fixVersion={r.fixVersion} current={r} />
-
-      <Stack space="space.100">
-        <Inline space="space.100" alignBlock="center">
-          <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
-            {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
-          </Button>
-          <Text size="small" color="color.text.subtle">
-            Live suspect-link monitoring is on: editing a requirement flags its passed tests for re-run. Ask the Safety Assessor in Rovo: "Is {r.projectKey} ready for the next safety release?"
-          </Text>
-        </Inline>
-        {r.timing ? (
-          <Text size="small" color="color.text.subtlest">
-            {`Assessed ${r.timing.items} safety items in ${r.timing.loadMs + r.timing.analyseMs} ms (Jira load ${r.timing.loadMs} ms, rules ${r.timing.analyseMs} ms).`}
-          </Text>
-        ) : null}
-        <Text size="small" color="color.text.subtlest">{r.toolNote}</Text>
-      </Stack>
     </Stack>
   );
 };
+
+/** One row per safety goal: what refines it and how much of it is verified. */
+const TraceabilityTab = ({ matrix }) => (
+  <Stack space="space.100">
+    <Heading size="medium">Traceability matrix by safety goal</Heading>
+    <Text color="color.text.subtle">
+      One row per safety goal, highest ASIL first. Reqs counts the functional and technical safety requirements below the goal; Verified is the share of them with at least one passed test that is not suspect. Open any item for its change impact, evidence and sign-off.
+    </Text>
+    <DynamicTable
+      head={{
+        cells: [
+          { key: 'g', content: 'Safety goal' },
+          { key: 'a', content: 'ASIL' },
+          { key: 'h', content: 'Hazards' },
+          { key: 'q', content: 'Reqs' },
+          { key: 'i', content: 'Impl' },
+          { key: 't', content: 'Tests (pass/fail/suspect)' },
+          { key: 'c', content: 'Verified' },
+        ],
+      }}
+      rows={matrix.map((m) => ({
+        key: m.key,
+        cells: [
+          {
+            key: 'g',
+            content: (
+              <Inline space="space.100" shouldWrap>
+                <IssueLink issueKey={m.key} />
+                <Text>{m.summary}</Text>
+              </Inline>
+            ),
+          },
+          { key: 'a', content: <AsilLozenge asil={m.asil} /> },
+          { key: 'h', content: m.hazards.join(', ') || '—' },
+          { key: 'q', content: String(m.requirements) },
+          { key: 'i', content: String(m.implementations) },
+          { key: 't', content: `${m.tests} (${m.passedTests}/${m.failedTests}/${m.suspectTests || 0})` },
+          {
+            key: 'c',
+            content: (
+              <Lozenge appearance={m.coverage === 100 ? 'success' : m.coverage >= 50 ? 'moved' : 'removed'} isBold>
+                {`${m.coverage}%`}
+              </Lozenge>
+            ),
+          },
+        ],
+      }))}
+      emptyView={<Text>No safety goals found.</Text>}
+    />
+  </Stack>
+);
+
+const SEVERITY_FILTERS = [
+  ['blocker', 'Blockers'],
+  ['major', 'Major'],
+  ['minor', 'Minor'],
+];
+
+/** Every finding, with a severity filter (display only: the verdict still counts them all). */
+const FindingsTab = ({ gaps }) => {
+  const [severity, setSeverity] = useState('all');
+  const count = (s) => gaps.filter((g) => g.severity === s).length;
+  const shown = severity === 'all' ? gaps : gaps.filter((g) => g.severity === severity);
+
+  return (
+    <Stack space="space.100">
+      <Heading size="medium">{`Findings (${gaps.length})`}</Heading>
+      <Text color="color.text.subtle">Ordered by severity and ASIL. Each finding says exactly what to fix.</Text>
+      {gaps.length ? (
+        <Inline space="space.100" shouldWrap>
+          <Button isSelected={severity === 'all'} onClick={() => setSeverity('all')}>
+            {`All (${gaps.length})`}
+          </Button>
+          {SEVERITY_FILTERS.filter(([s]) => count(s) > 0).map(([s, label]) => (
+            <Button key={s} isSelected={severity === s} onClick={() => setSeverity(s)}>
+              {`${label} (${count(s)})`}
+            </Button>
+          ))}
+        </Inline>
+      ) : null}
+      <DynamicTable
+        key={severity}
+        rowsPerPage={15}
+        head={{
+          cells: [
+            { key: 's', content: 'Severity' },
+            { key: 'r', content: 'Rule' },
+            { key: 'k', content: 'Issue' },
+            { key: 'a', content: 'ASIL' },
+            { key: 'm', content: 'Problem' },
+            { key: 'f', content: 'Fix' },
+            { key: 'ref', content: 'ISO 26262 ref.' },
+          ],
+        }}
+        rows={shown.map((g, i) => ({
+          key: `${g.ruleId}-${g.key}-${i}`,
+          cells: [
+            { key: 's', content: <SeverityLozenge severity={g.severity} /> },
+            { key: 'r', content: g.ruleId },
+            {
+              key: 'k',
+              content: (
+                <Stack space="space.0">
+                  <IssueLink issueKey={g.key} />
+                  <Text size="small" color="color.text.subtle">{LEVEL_SHORT[g.level] || g.level}</Text>
+                </Stack>
+              ),
+            },
+            { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
+            { key: 'm', content: g.message },
+            { key: 'f', content: g.fix },
+            { key: 'ref', content: <Text size="small" color="color.text.subtle">{g.ref}</Text> },
+          ],
+        }))}
+        emptyView={
+          <Text>
+            <Strong>No findings.</Strong> Every hazard, goal and requirement is traced and verified.
+          </Text>
+        }
+      />
+    </Stack>
+  );
+};
+
+const ASSESSOR_TOOLS = [
+  ['Assess release readiness', 'The verdict, blockers and health score from the Overview tab, for the project or one fix version.', 'read'],
+  ['Find traceability gaps', 'Every finding from the Findings tab, with its fix and ISO 26262 reference.', 'read'],
+  ['Analyze change impact', 'For one work item: hazards and safety goals at risk, highest ASIL, tests to re-run and the review it needs.', 'read'],
+  ['Get safety thread', 'The chain around one work item, from hazard to test, with ASIL and status at each level.', 'read'],
+  ['Get safety evidence', 'Pull requests, commits, builds, deployments and goals linked to a work item, from the Teamwork Graph.', 'read'],
+  ['Draft impact analysis', 'Saves a draft rationale on a work item, only after you confirm it in the chat. A person reviews, edits and signs it.', 'draft'],
+];
+
+/** What the Rovo agent does, what to ask it, and what it is not allowed to do. */
+const AssessorTab = ({ projectKey }) => (
+  <Stack space="space.300">
+    <Stack space="space.100">
+      <Heading size="medium">Safety Assessor in Rovo</Heading>
+      <Text>
+        An AI co-pilot that works from the same rules engine as this page, so its answers match the verdict and findings here. Open Rovo chat and choose <Strong>Safety Assessor</Strong>.
+      </Text>
+      <SectionMessage appearance="discovery" title="AI drafts, people decide">
+        <Text>
+          The assessor can explain the safety case and draft a change impact analysis. It cannot approve, sign off or change a safety item. A person reviews the draft in the Sign-off tab of the work item's SafetyThread panel and signs it; each sign-off is sealed into the item's hash-chained audit trail.
+        </Text>
+      </SectionMessage>
+    </Stack>
+    <Stack space="space.100">
+      <Heading size="small">Try asking</Heading>
+      <List type="unordered">
+        <ListItem>
+          <Text>{`"Is ${projectKey} ready for the next safety release?"`}</Text>
+        </ListItem>
+        <ListItem>
+          <Text>{`"Which ASIL D requirements in ${projectKey} are missing tests?"`}</Text>
+        </ListItem>
+        <ListItem>
+          <Text>From an open work item: "What is the safety impact of changing this issue?"</Text>
+        </ListItem>
+        <ListItem>
+          <Text>From an open work item: "Draft the impact analysis for this change"</Text>
+        </ListItem>
+      </List>
+    </Stack>
+    <Stack space="space.100">
+      <Heading size="small">What it can do</Heading>
+      <DynamicTable
+        head={{
+          cells: [
+            { key: 'n', content: 'Tool' },
+            { key: 'd', content: 'What it returns' },
+            { key: 'w', content: 'Access' },
+          ],
+        }}
+        rows={ASSESSOR_TOOLS.map(([name, what, access]) => ({
+          key: name,
+          cells: [
+            {
+              key: 'n',
+              content: (
+                <Text>
+                  <Strong>{name}</Strong>
+                </Text>
+              ),
+            },
+            { key: 'd', content: what },
+            { key: 'w', content: access === 'read' ? <Lozenge>read only</Lozenge> : <Lozenge appearance="new">draft only, never a decision</Lozenge> },
+          ],
+        }))}
+      />
+      <Text size="small" color="color.text.subtle">
+        The five read-only tools are also published as the SafetyThread MCP server, so a coding agent can ask whether a change is safety-relevant before it touches the code.
+      </Text>
+    </Stack>
+    <Text size="small" color="color.text.subtlest">Rovo is not included in every Jira plan. Everything else in SafetyThread works without it.</Text>
+  </Stack>
+);
+
+const VERDICT_RULES = [
+  ['NOT_READY', 'Any open blocker. One is enough: the health score can never outvote it.'],
+  ['CONDITIONAL', 'No blockers, but major findings. Each needs a documented disposition before release.'],
+  ['READY', 'No blocking or major findings: every safety item in scope is traced and verified.'],
+];
+
+const LABELS = [
+  ['fusa-hazard', 'Hazard (from the HARA)'],
+  ['fusa-safety-goal', 'Safety goal'],
+  ['fusa-fsr', 'Functional safety requirement'],
+  ['fusa-tsr', 'Technical safety requirement'],
+  ['fusa-impl', 'Implementation. Any other work item linked into a thread also counts as implementation.'],
+  ['fusa-test', 'Verification test'],
+  ['asil-qm, asil-a … asil-d', 'ASIL from the HARA. An item without one inherits the highest ASIL of the items it refines.'],
+  ['asil-decomposed', 'Declared ASIL decomposition (ISO 26262-9:2018, clause 5), shown as ASIL A(B)'],
+  ['test-failed', 'The test was run and failed'],
+  ['fusa-suspect', 'Set by SafetyThread when something upstream changes after the test passed. Cleared when a re-run with evidence is recorded in the SafetyThread panel.'],
+];
+
+const RuleSeverity = ({ severity }) =>
+  severity === 'asil' ? (
+    <Inline space="space.050" alignBlock="center" shouldWrap>
+      <SeverityLozenge severity="blocker" />
+      <Text size="small">at ASIL C/D, otherwise</Text>
+      <SeverityLozenge severity="major" />
+    </Inline>
+  ) : (
+    <SeverityLozenge severity={severity} />
+  );
+
+/** How the verdict is reached, every rule with its ISO 26262 clause, and the labels read. */
+const RulesTab = () => (
+  <Stack space="space.300">
+    <Stack space="space.100">
+      <Heading size="medium">How the verdict is set</Heading>
+      {VERDICT_RULES.map(([v, why]) => (
+        <Inline key={v} space="space.100" alignBlock="center">
+          <Lozenge appearance={VERDICT[v].appearance} isBold>
+            {VERDICT[v].text}
+          </Lozenge>
+          <Text>{why}</Text>
+        </Inline>
+      ))}
+      <Text size="small" color="color.text.subtle">
+        Traceability health (0 to 100) is a secondary indicator: ASIL-weighted coverage minus 3 points per open blocker, at most 30. "How is this calculated?" on the Overview tab shows every point.
+      </Text>
+    </Stack>
+    <Stack space="space.100">
+      <Heading size="medium">{`Traceability rules (${RULE_CATALOGUE.length})`}</Heading>
+      <Text color="color.text.subtle">Each finding comes from one of these rules and cites the ISO 26262:2018 clause an assessor would check it against.</Text>
+      <DynamicTable
+        head={{
+          cells: [
+            { key: 'id', content: 'Rule', width: 9 },
+            { key: 'sc', content: 'Applies to', width: 12 },
+            { key: 'ch', content: 'Checks that', width: 38 },
+            { key: 'sv', content: 'Severity', width: 16 },
+            { key: 'ref', content: 'ISO 26262 ref.', width: 25 },
+          ],
+        }}
+        rows={RULE_CATALOGUE.map((rule) => ({
+          key: rule.id,
+          cells: [
+            {
+              key: 'id',
+              content: (
+                <Text>
+                  <Strong>{rule.id}</Strong>
+                </Text>
+              ),
+            },
+            { key: 'sc', content: rule.scope },
+            { key: 'ch', content: rule.checks },
+            { key: 'sv', content: <RuleSeverity severity={rule.severity} /> },
+            { key: 'ref', content: <Text size="small" color="color.text.subtle">{rule.ref}</Text> },
+          ],
+        }))}
+      />
+    </Stack>
+    <Stack space="space.100">
+      <Heading size="medium">Labels SafetyThread reads</Heading>
+      <Text color="color.text.subtle">
+        Items are classified by Jira labels, so SafetyThread works with any issue type scheme and needs no admin setup. Set them by hand, or from the SafetyThread panel on any work item.
+      </Text>
+      <DynamicTable
+        head={{
+          cells: [
+            { key: 'l', content: 'Label', width: 22 },
+            { key: 'm', content: 'Meaning', width: 78 },
+          ],
+        }}
+        rows={LABELS.map(([label, meaning]) => ({
+          key: label,
+          cells: [
+            { key: 'l', content: <Code>{label}</Code> },
+            { key: 'm', content: meaning },
+          ],
+        }))}
+      />
+    </Stack>
+    <Stack space="space.100">
+      <Heading size="medium">Release gate</Heading>
+      <Text>
+        Optional: add the <Strong>SafetyThread ASIL C/D release gate</Strong> validator to a workflow transition, for example to Done. It blocks ASIL C/D safety items that have blocking findings, and ASIL C/D implementation work without a current, approved change impact analysis.
+      </Text>
+    </Stack>
+  </Stack>
+);
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
