@@ -17,6 +17,8 @@ Record at 1920×1080 with a clean Jira site, browser zoom at 110%, and notificat
 
 ## Recording tips
 
+- Record on a site with Rovo and Confluence. Free-plan sites have neither; a Forge demo site (`forge site provision`) has both. In Rovo chat, pick **Safety Assessor (Jira)**: the agent is listed once per product the app is installed in.
+- **Load AEB demo safety case** takes about 25 seconds: it creates the items, then waits until Jira search shows all of them so the first numbers are right. Cut while it loads.
 - Show real interactions; don't cut away from a loading state if it's under 2 seconds.
 - If the Evidence tab shows "No code linked yet" on your site, connect a GitHub or Bitbucket repo and push a branch named after the issue key (e.g. `AEB-14-ramp-limiter`) before recording.
 - Record scenes in the order above: the suspect-link scene changes the verdict and score, so the cockpit scene must come first. To reset afterwards, record a passing re-run with evidence in the test's panel.

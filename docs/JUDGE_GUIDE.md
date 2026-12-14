@@ -48,7 +48,7 @@ The demo is a shortcut, not a requirement. Everything works on ordinary work ite
 6. **ASIL decomposition:** on the demo requirement "[FSR] Deliver brake request to the brake ECU within 150 ms" (ASIL A under an ASIL B goal), open **Thread → Reclassify**, keep *Functional safety requirement* and *ASIL A*, and tick **This is an ASIL decomposition**. It now reads **ASIL A(B)**, and `ASIL-001` becomes `ASIL-002`: the decomposition has no redundant partner, and the fix names the partner needed (ASIL A(B)) and asks for a dependent failure analysis.
 
 ## 7. Ask the Rovo agent
-Open Rovo chat, pick **Safety Assessor**, and try:
+This needs Rovo on your site (Standard plan or above, or a Forge demo site; Free-plan sites have no Rovo chat). Open Rovo chat, pick **Safety Assessor**, and try:
 - "What is the safety impact of changing <ramp limiter issue key>?"
 - "Is <project key> ready for the next safety release?"
 - "Which ASIL D findings are open in <project key>?"

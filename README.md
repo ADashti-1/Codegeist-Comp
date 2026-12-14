@@ -113,7 +113,7 @@ One assessment loads up to 1,000 safety items per project or release, and says s
 
 ## Develop and deploy
 
-Prerequisites: Node.js 22 or 24 (Forge CLI requirement), `npm install -g @forge/cli`, an Atlassian Cloud developer site with Jira (and Rovo for the agent).
+Prerequisites: Node.js 22 or 24 (Forge CLI requirement), `npm install -g @forge/cli`, and an Atlassian Cloud site with Jira. The Rovo agent needs Rovo, which Free-plan sites don't have. A Forge demo site has Jira, Confluence and Rovo for 90 days: `forge site provision`, then install with `--demo-site` in place of `--site`.
 
 ```powershell
 npm install

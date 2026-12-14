@@ -1,9 +1,9 @@
 # Launch checklist: what you need to do
 
-All code is written and verified offline: manifest valid, type check clean, 21/21 tests. The steps below need your Atlassian account, so only you can do them.
+All code is written and verified offline: manifest valid, type check clean, 40/40 tests. The steps below need your Atlassian account, so only you can do them.
 
 ## 1. Atlassian developer site (5 min)
-- [ ] Create a free cloud developer site: https://go.atlassian.com/cloud-dev (Jira; Rovo is included on new cloud sites).
+- [ ] Create a free cloud developer site: https://go.atlassian.com/cloud-dev (Jira). Free-plan sites have no Rovo, so for the Rovo agent use a Forge demo site as well: `forge site provision` (Jira, Confluence and Rovo, active 90 days), then `forge install -e production --demo-site --product jira` (and `--product confluence` for baseline publishing).
 - [ ] Create an API token: https://id.atlassian.com/manage/api-tokens
 
 ## 2. Deploy (10 min), from the `safetythread` folder
@@ -18,13 +18,7 @@ forge install -e production --product jira --site <your-site>.atlassian.net
 - `forge register` writes your real `app.id` into manifest.yml. Keep that change.
 - The Forge CLI officially supports Node 22 or 24. This machine has Node 26, which only prints a warning. If a command fails because of Node, install Node 24 and retry.
 - If `forge deploy` rejects a `read:graph:*` scope (Teamwork Graph is in Preview), remove only that scope line and redeploy. The Evidence tab degrades gracefully.
-- On deploy, if the CLI asks you to add `app.rovo` metadata (Atlassian requires it for apps with `rovo:skill`/`rovo:mcp` from 5 Jan 2027), add this under `app:`. The CLI 16.1 schema doesn't accept it yet, which is why it's not in the manifest today.
-  ```yaml
-    rovo:
-      tag: sfthread
-      description: ISO 26262 traceability, change impact and release readiness for automotive teams
-      keywords: [iso26262, asil, automotive, safety]
-  ```
+- The manifest already has the `app.rovo` metadata Atlassian requires for apps with `rovo:skill`/`rovo:mcp` from 5 Jan 2027 (Forge accepts it on deploy). The offline schema in CLI 16.1 doesn't know it yet, so `npm run validate` checks that block against the documented limits itself.
 
 ## 3. Smoke test (10 min)
 - [ ] Create an empty Jira project with key **AEB** (Scrum or Kanban, team-managed is fine).

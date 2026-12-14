@@ -78,7 +78,7 @@ const Onboarding = ({ onSeed, seeding }) => (
     description="Start with your own work: open any work item, choose SafetyThread from its app actions, and say what it is (hazard, safety goal, requirement, code or test), its ASIL and what it traces to. Or load a realistic Autonomous Emergency Braking safety case (19 linked items with deliberate gaps) to see the whole cockpit at once."
     primaryAction={
       <Button appearance="primary" onClick={onSeed} isDisabled={seeding}>
-        {seeding ? 'Creating 19 issues…' : 'Load AEB demo safety case'}
+        {seeding ? 'Creating 19 issues and waiting for Jira search…' : 'Load AEB demo safety case'}
       </Button>
     }
   />
@@ -102,21 +102,42 @@ const App = () => {
     load('');
   }, [load]);
 
+  // Jira's search index lags a few seconds behind newly created issues and
+  // transitions. After seeding, poll until every new item is searchable, then
+  // read once more so status changes have landed too (about 5-30 s).
+  const settleAfterSeed = async (expectedMin) => {
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const read = async () => /** @type {any} */ (await invoke('getProjectReadiness', { fixVersion: appliedVersion || undefined }));
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      await pause(attempt === 0 ? 1500 : 3000);
+      const res = await read();
+      if (res.ok && (res.data.totalItems || 0) >= expectedMin) break;
+    }
+    await pause(3000);
+    setState({ loading: false, res: await read() });
+  };
+
   const seed = async () => {
     setSeeding(true);
     setSeedMsg(null);
     const res = /** @type {any} */ (await invoke('seedDemo'));
-    setSeeding(false);
     if (res.ok) {
+      const created = res.data.alreadyPresent === undefined;
       setSeedMsg(
-        res.data.alreadyPresent === undefined
+        created
           ? { appearance: 'success', text: `${res.data.resumed ? 'Completed the demo safety case' : 'Created the demo safety case'}: ${res.data.created} new issues, ${res.data.links} new links. Open ${res.data.flagship} (brake ramp limiter) to see a high-risk change impact.` }
           : { appearance: 'information', text: `The demo safety case is already complete in this project (${res.data.alreadyPresent} issues). Open ${res.data.flagship} for the flagship change impact.` },
       );
-      load(appliedVersion);
+      if (created) {
+        const before = (state.res && state.res.ok && state.res.data.totalItems) || 0;
+        await settleAfterSeed(before + res.data.created);
+      } else {
+        await load(appliedVersion);
+      }
     } else {
       setSeedMsg({ appearance: 'error', text: res.error });
     }
+    setSeeding(false);
   };
 
   if (state.loading && !state.res) {

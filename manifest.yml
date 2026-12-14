@@ -200,6 +200,14 @@ app:
   runtime:
     name: nodejs24.x
     memoryMB: 512
+  rovo:
+    tag: fusa
+    description: ISO 26262 traceability, change impact and release readiness for safety teams in Jira.
+    keywords:
+      - iso26262
+      - functional-safety
+      - asil
+      - automotive
 permissions:
   scopes:
     - read:jira-work
