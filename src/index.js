@@ -35,6 +35,7 @@ resolver.define(
       issueKey: context.extension.issue.key,
       decision: payload.decision,
       rationale: payload.rationale,
+      cloudId: context.cloudId,
     }),
   ),
 );
@@ -49,6 +50,29 @@ resolver.define(
 resolver.define(
   'seedDemo',
   wrap(async ({ context }) => safety.seedDemo({ projectKey: context.extension.project.key })),
+);
+
+resolver.define(
+  'removeDemo',
+  wrap(async ({ context }) => safety.removeDemo({ projectKey: context.extension.project.key })),
+);
+
+resolver.define(
+  'quickFixFinding',
+  wrap(async ({ payload }) =>
+    safety.quickFixFinding({
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+      asil: payload.asil,
+    }),
+  ),
+);
+
+resolver.define(
+  'exportSafetyCase',
+  wrap(async ({ payload, context }) =>
+    safety.exportSafetyCase({ projectKey: context.extension.project.key, fixVersion: payload && payload.fixVersion }),
+  ),
 );
 
 export const resolverHandler = resolver.getDefinitions();
@@ -166,8 +190,26 @@ export const getSafetyEvidenceAction = actionWrap(async (payload, context) => {
 export const recordImpactAnalysisAction = actionWrap(async (payload, context) => {
   const issueKey = payload.issueKey || ctxIssueKey(payload);
   if (!issueKey) throw new UserError('Which issue should the impact analysis be recorded on?');
-  const r = await safety.recordImpactAnalysis({ issueKey, decision: payload.decision, rationale: payload.rationale });
+  const r = await safety.recordImpactAnalysis({
+    issueKey,
+    decision: payload.decision,
+    rationale: payload.rationale,
+    cloudId: cloudIdOf(payload, context),
+  });
   return { recorded: true, issue: r.issueKey, decision: r.record.decision, at: r.record.at, note: 'Saved to the SafetyThread audit trail and posted as a Jira comment.' };
+});
+
+export const quickFixFindingAction = actionWrap(async (payload) => {
+  const issueKey = payload.issueKey || ctxIssueKey(payload);
+  if (!issueKey) throw new UserError('Which issue should be fixed (e.g. AEB-14)?');
+  if (!payload.ruleId) throw new UserError('Which finding ruleId should be fixed (e.g. VER-001, ASIL-001, SG-001)?');
+  return safety.quickFixFinding({ issueKey, ruleId: String(payload.ruleId).trim().toUpperCase(), asil: payload.asil });
+});
+
+export const exportSafetyCaseAction = actionWrap(async (payload) => {
+  const projectKey = payload.projectKey || ctxProjectKey(payload);
+  if (!projectKey) throw new UserError('Which project key should be exported (e.g. AEB)?');
+  return safety.exportSafetyCase({ projectKey, fixVersion: payload.fixVersion });
 });
 
 /* -------------------------------------------------------------------------- */

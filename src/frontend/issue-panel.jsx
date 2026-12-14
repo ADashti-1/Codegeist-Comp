@@ -27,6 +27,7 @@ import { invoke } from '@forge/bridge';
 import { AsilLozenge, SeverityLozenge, ResultLozenge, IssueLink, ItemLine, StatCard, statusAppearance } from './shared';
 
 const LEVEL_ORDER = ['Hazard', 'Safety Goal', 'Functional Safety Req', 'Technical Safety Req', 'Implementation', 'Verification'];
+const QUICK_FIXABLE_RULES = new Set(['HAZ-001', 'SG-001', 'SG-002', 'FSR-001', 'TSR-001', 'VER-001', 'ASIL-001']);
 const DECISION_OPTIONS = [
   { label: 'Approved', value: 'APPROVED' },
   { label: 'Approved with conditions', value: 'APPROVED_WITH_CONDITIONS' },
@@ -66,72 +67,106 @@ const Headline = ({ impact }) => {
   );
 };
 
-const ImpactTab = ({ impact }) => (
-  <Stack space="space.200">
-    <Headline impact={impact} />
-    <Inline space="space.200" shouldWrap>
-      <StatCard label="Highest ASIL" value={impact.highestAsil} />
-      <StatCard label="Blast radius" value={`${impact.blastRadius} items`} />
-      <StatCard label="Tests to re-run" value={impact.reverification.length} />
-      <StatCard label="Open findings" value={impact.gaps.length} />
-    </Inline>
+const ImpactTab = ({ impact, onFixed }) => {
+  const [fixingKey, setFixingKey] = useState(null);
+  const [fixMsg, setFixMsg] = useState(null);
 
-    {impact.hazards.length + impact.safetyGoals.length > 0 ? (
+  const runQuickFix = async (g) => {
+    const id = `${g.ruleId}-${g.key}`;
+    setFixingKey(id);
+    setFixMsg(null);
+    const res = /** @type {any} */ (await invoke('quickFixFinding', { issueKey: g.key, ruleId: g.ruleId }));
+    setFixingKey(null);
+    if (res.ok) {
+      setFixMsg({ appearance: 'success', text: res.data.action });
+      onFixed();
+    } else {
+      setFixMsg({ appearance: 'error', text: res.error });
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Headline impact={impact} />
+      <Inline space="space.200" shouldWrap>
+        <StatCard label="Highest ASIL" value={impact.highestAsil} />
+        <StatCard label="Blast radius" value={`${impact.blastRadius} items`} />
+        <StatCard label="Tests to re-run" value={impact.reverification.length} />
+        <StatCard label="Open findings" value={impact.gaps.length} />
+      </Inline>
+
+      {impact.hazards.length + impact.safetyGoals.length > 0 ? (
+        <Stack space="space.100">
+          <Heading size="xsmall">At risk</Heading>
+          {[...impact.hazards, ...impact.safetyGoals].map((i) => (
+            <ItemLine key={i.key} item={i} />
+          ))}
+        </Stack>
+      ) : null}
+
       <Stack space="space.100">
-        <Heading size="xsmall">At risk</Heading>
-        {[...impact.hazards, ...impact.safetyGoals].map((i) => (
-          <ItemLine key={i.key} item={i} />
-        ))}
+        <Heading size="xsmall">Re-verification plan</Heading>
+        <DynamicTable
+          head={{ cells: [{ key: 'k', content: 'Test' }, { key: 's', content: 'Summary' }, { key: 'r', content: 'Last result' }] }}
+          rows={impact.reverification.map((t) => ({
+            key: t.key,
+            cells: [
+              { key: 'k', content: <IssueLink issueKey={t.key} /> },
+              { key: 's', content: t.summary },
+              { key: 'r', content: <ResultLozenge result={t.result} /> },
+            ],
+          }))}
+          emptyView={<Text>No verification is linked to this thread. That is a finding in itself.</Text>}
+        />
       </Stack>
-    ) : null}
 
-    <Stack space="space.100">
-      <Heading size="xsmall">Re-verification plan</Heading>
-      <DynamicTable
-        head={{ cells: [{ key: 'k', content: 'Test' }, { key: 's', content: 'Summary' }, { key: 'r', content: 'Last result' }] }}
-        rows={impact.reverification.map((t) => ({
-          key: t.key,
-          cells: [
-            { key: 'k', content: <IssueLink issueKey={t.key} /> },
-            { key: 's', content: t.summary },
-            { key: 'r', content: <ResultLozenge result={t.result} /> },
-          ],
-        }))}
-        emptyView={<Text>No verification is linked to this thread. That is a finding in itself.</Text>}
-      />
-    </Stack>
+      {impact.affectedSiblings.length ? (
+        <Stack space="space.100">
+          <Heading size="xsmall">Also check (shares a requirement)</Heading>
+          {impact.affectedSiblings.map((s) => (
+            <ItemLine key={s.key} item={s} />
+          ))}
+        </Stack>
+      ) : null}
 
-    {impact.affectedSiblings.length ? (
       <Stack space="space.100">
-        <Heading size="xsmall">Also check (shares a requirement)</Heading>
-        {impact.affectedSiblings.map((s) => (
-          <ItemLine key={s.key} item={s} />
-        ))}
+        <Heading size="xsmall">Findings on this item</Heading>
+        {fixMsg ? (
+          <SectionMessage appearance={fixMsg.appearance}>
+            <Text>{fixMsg.text}</Text>
+          </SectionMessage>
+        ) : null}
+        {impact.gaps.length === 0 ? (
+          <Inline space="space.100" alignBlock="center">
+            <Lozenge appearance="success">clean</Lozenge>
+            <Text>No traceability findings on this item.</Text>
+          </Inline>
+        ) : (
+          impact.gaps.map((g) => {
+            const id = `${g.ruleId}-${g.key}`;
+            return (
+              <Box key={id}>
+                <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
+                  <Inline space="space.100" alignBlock="center" shouldWrap>
+                    <SeverityLozenge severity={g.severity} />
+                    <Lozenge>{g.ruleId}</Lozenge>
+                    <Text>{g.message}</Text>
+                  </Inline>
+                  {QUICK_FIXABLE_RULES.has(g.ruleId) ? (
+                    <Button appearance="subtle" spacing="compact" isDisabled={fixingKey === id} onClick={() => runQuickFix(g)}>
+                      {fixingKey === id ? 'Fixing…' : 'Quick fix'}
+                    </Button>
+                  ) : null}
+                </Inline>
+                <Text size="small" color="color.text.subtle">Fix: {g.fix}</Text>
+              </Box>
+            );
+          })
+        )}
       </Stack>
-    ) : null}
-
-    <Stack space="space.100">
-      <Heading size="xsmall">Findings on this item</Heading>
-      {impact.gaps.length === 0 ? (
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="success">clean</Lozenge>
-          <Text>No traceability findings on this item.</Text>
-        </Inline>
-      ) : (
-        impact.gaps.map((g) => (
-          <Box key={`${g.ruleId}-${g.key}`}>
-            <Inline space="space.100" alignBlock="center" shouldWrap>
-              <SeverityLozenge severity={g.severity} />
-              <Lozenge>{g.ruleId}</Lozenge>
-              <Text>{g.message}</Text>
-            </Inline>
-            <Text size="small" color="color.text.subtle">Fix: {g.fix}</Text>
-          </Box>
-        ))
-      )}
     </Stack>
-  </Stack>
-);
+  );
+};
 
 const ThreadTab = ({ thread }) => (
   <Stack space="space.150">
@@ -270,6 +305,13 @@ const SignOffTab = ({ data, onRecorded }) => {
         Record the ISO 26262-8 change impact analysis for this item. The decision is stored in the SafetyThread audit trail and posted as a comment.
         ASIL C/D items cannot be completed through a gated workflow without an approved record.
       </Text>
+      {data.latestRecordStale ? (
+        <SectionMessage appearance="warning" title="Previous sign-off is stale">
+          <Text>
+            {data.staleItems.map((s) => s.key).join(', ')} changed after the last sign-off. Re-assess and record a new impact analysis to unlock the release gate.
+          </Text>
+        </SectionMessage>
+      ) : null}
       {blockers.length ? (
         <SectionMessage appearance="warning" title={`${blockers.length} blocking finding(s) open`}>
           <Text>Approving with blockers open will be visible in the audit trail. Consider Rejected or Approved with conditions.</Text>
@@ -361,7 +403,11 @@ const App = () => {
             {impact.riskLevel} risk
           </Lozenge>
           {latest ? (
-            <Lozenge appearance={latest.decision === 'REJECTED' ? 'removed' : 'success'}>impact {latest.decision.replace(/_/g, ' ').toLowerCase()}</Lozenge>
+            data.latestRecordStale ? (
+              <Lozenge appearance="moved">sign-off stale</Lozenge>
+            ) : (
+              <Lozenge appearance={latest.decision === 'REJECTED' ? 'removed' : 'success'}>impact {latest.decision.replace(/_/g, ' ').toLowerCase()}</Lozenge>
+            )
           ) : (
             <Lozenge appearance="moved">impact not assessed</Lozenge>
           )}
@@ -379,7 +425,7 @@ const App = () => {
         </TabList>
         <TabPanel>
           <Box xcss={tabBody}>
-            <ImpactTab impact={impact} />
+            <ImpactTab impact={impact} onFixed={load} />
           </Box>
         </TabPanel>
         <TabPanel>

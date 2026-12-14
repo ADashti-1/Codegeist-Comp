@@ -1,7 +1,7 @@
 import api, { route } from '@forge/api';
 import { buildGraph } from '../domain/model';
 
-export const FIELDS = ['summary', 'status', 'labels', 'issuelinks', 'issuetype', 'assignee', 'fixVersions'];
+export const FIELDS = ['summary', 'status', 'labels', 'issuelinks', 'issuetype', 'assignee', 'fixVersions', 'updated'];
 export const ROLE_LABEL_LIST = ['fusa-hazard', 'fusa-safety-goal', 'fusa-fsr', 'fusa-tsr', 'fusa-impl', 'fusa-test'];
 const MAX_ISSUES = 1000;
 const KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -156,6 +156,26 @@ export async function addLabels(key, labels, { as = 'user' } = {}) {
     body: JSON.stringify({ update: { labels: labels.map((l) => ({ add: l })) } }),
   });
   return readJson(res, `Labelling ${key}`);
+}
+
+export async function removeLabels(key, labels, { as = 'user' } = {}) {
+  const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}`, {
+    method: 'PUT',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ update: { labels: labels.map((l) => ({ remove: l })) } }),
+  });
+  return readJson(res, `Removing labels from ${key}`);
+}
+
+export async function getProjectVersions(projectKey, { as = 'user' } = {}) {
+  const res = await requester(as).requestJira(route`/rest/api/3/project/${projectKey}/versions`, { headers: { Accept: 'application/json' } });
+  const data = await readJson(res, `Reading versions for ${projectKey}`);
+  return Array.isArray(data) ? data.map((v) => ({ id: v.id, name: v.name, released: !!v.released })) : [];
+}
+
+export async function deleteIssue(key, { as = 'user' } = {}) {
+  const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}`, { method: 'DELETE' });
+  return readJson(res, `Deleting ${key}`);
 }
 
 export async function getProject(projectKey, { as = 'user' } = {}) {

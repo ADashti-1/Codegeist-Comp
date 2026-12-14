@@ -1,8 +1,8 @@
 import { kvs } from '@forge/kvs';
-import { analyzeImpact, assessReadiness, threadFor, traceMatrix, LEVELS } from '../domain/model';
+import { analyzeImpact, assessReadiness, findStaleItems, threadFor, traceMatrix, LEVELS } from '../domain/model';
 import { DEMO_ITEMS, DEMO_LABEL } from '../domain/demo-data';
 import * as jira from './jira';
-import { getGraphContext } from './teamworkGraph';
+import { checkIndependence, getGraphContext } from './teamworkGraph';
 
 /**
  * Application services shared by the UI resolvers, Rovo actions, MCP tools and
@@ -38,22 +38,38 @@ export async function issueAnalysis({ issueKey, cloudId, viewerAccountId, as = '
     });
   }
   const node = graph.nodes.get(key);
+  const latestRecord = records.length ? records[records.length - 1] : null;
+  const staleItems =
+    latestRecord && latestRecord.decision !== 'REJECTED' ? findStaleItems(graph, key, latestRecord.at) : [];
   return {
     issueKey: key,
     assignee: node && node.assignee ? node.assignee : null,
     impact,
     thread,
     records,
-    latestRecord: records.length ? records[records.length - 1] : null,
+    latestRecord,
+    latestRecordStale: staleItems.length > 0,
+    staleItems,
     graphContext,
   };
 }
 
 export async function projectReadiness({ projectKey, fixVersion, as = 'user' }) {
   const key = jira.normaliseProjectKey(projectKey);
-  const graph = await jira.loadGraph({ projectKey: key, fixVersion: fixVersion || undefined, as });
+  const [graph, versions] = await Promise.all([
+    jira.loadGraph({ projectKey: key, fixVersion: fixVersion || undefined, as }),
+    jira.getProjectVersions(key, { as }).catch(() => []),
+  ]);
   const readiness = assessReadiness(graph);
-  return { projectKey: key, fixVersion: fixVersion || null, ...readiness, matrix: traceMatrix(graph) };
+  const hasDemoData = [...graph.nodes.values()].some((n) => (n.labels || []).includes(DEMO_LABEL));
+  return {
+    projectKey: key,
+    fixVersion: fixVersion || null,
+    versions,
+    hasDemoData,
+    ...readiness,
+    matrix: traceMatrix(graph),
+  };
 }
 
 function adfText(text, marks) {
@@ -87,7 +103,7 @@ export function impactCommentAdf(impact, record) {
 }
 
 /** Records an impact analysis decision: KVS audit trail + Jira comment + label. */
-export async function recordImpactAnalysis({ issueKey, decision, rationale, as = 'user' }) {
+export async function recordImpactAnalysis({ issueKey, decision, rationale, cloudId = null, as = 'user' }) {
   const key = jira.normaliseIssueKey(issueKey);
   // Identity always comes from the platform, never from the caller/LLM.
   const me = await jira.getMyself();
@@ -102,6 +118,14 @@ export async function recordImpactAnalysis({ issueKey, decision, rationale, as =
   const authorId = node.assignee && node.assignee.accountId;
   if (accountId && authorId && accountId === authorId && (impact.highestAsil === 'C' || impact.highestAsil === 'D')) {
     throw new jira.UserError(`Self-approval blocked: ${key} touches ASIL ${impact.highestAsil}; the impact analysis must be signed off by someone other than the assignee.`);
+  }
+  if (cloudId && accountId && authorId && (impact.highestAsil === 'C' || impact.highestAsil === 'D')) {
+    const ind = await checkIndependence({ authorAccountId: authorId, reviewerAccountId: accountId, highestAsil: impact.highestAsil }).catch(() => null);
+    if (ind && ind.status === 'VIOLATION' && ind.sharedTeams && ind.sharedTeams.length > 0) {
+      throw new jira.UserError(
+        `Independent review required: ${key} touches ASIL ${impact.highestAsil} and you share team(s) (${ind.sharedTeams.map((t) => t.name).join(', ')}) with the author.`,
+      );
+    }
   }
   const record = {
     at: new Date().toISOString(),
@@ -142,6 +166,13 @@ export async function gateCheck(issueKey) {
     const last = records[records.length - 1];
     if (!last || last.decision === 'REJECTED') {
       return { ok: false, message: `SafetyThread: ${key} touches ASIL ${impact.highestAsil}. Record an approved change impact analysis in the SafetyThread panel before completing it.` };
+    }
+    const stale = findStaleItems(graph, key, last.at);
+    if (stale.length) {
+      return {
+        ok: false,
+        message: `SafetyThread: Impact analysis for ${key} is stale because ${stale.map((s) => s.key).join(', ')} changed after sign-off (${last.at.slice(0, 10)}). Re-assess and record a new sign-off.`,
+      };
     }
   }
   return { ok: true };
@@ -248,4 +279,126 @@ export async function seedDemo({ projectKey, as = 'user' }) {
     keys: Object.fromEntries(keyOf),
     flagship: keyOf.get('IMPL-2'),
   };
+}
+
+/**
+ * Deletes all seeded AEB demo issues (labelled safetythread-demo) in a project.
+ */
+export async function removeDemo({ projectKey, as = 'user' }) {
+  const key = jira.normaliseProjectKey(projectKey);
+  const existing = await jira.searchIssues(`project = "${key}" AND labels = ${DEMO_LABEL}`, { as, limit: 100 });
+  if (!existing.length) return { deleted: 0, projectKey: key };
+  const jobs = existing.map((i) => async () => {
+    await jira.deleteIssue(i.key, { as });
+    return i.key;
+  });
+  const deleted = await runPool(jobs, 6);
+  return { deleted: deleted.length, projectKey: key };
+}
+
+const QUICK_FIX_CHILD_SPEC = {
+  'HAZ-001': { roleLabel: 'fusa-safety-goal', prefix: 'Safety Goal for', issueTypePref: ['Task', 'Story'] },
+  'SG-002': { roleLabel: 'fusa-fsr', prefix: 'FSR for', issueTypePref: ['Task', 'Story'] },
+  'FSR-001': { roleLabel: 'fusa-tsr', prefix: 'TSR for', issueTypePref: ['Task', 'Story'] },
+  'TSR-001': { roleLabel: 'fusa-impl', prefix: 'Implement', issueTypePref: ['Story', 'Task'] },
+  'VER-001': { roleLabel: 'fusa-test', prefix: 'Verify', issueTypePref: ['Task', 'Story'] },
+};
+
+/**
+ * Applies a one-click fix for supported traceability findings:
+ * - HAZ-001 / SG-002 / FSR-001 / TSR-001 / VER-001: creates and links the missing downstream item.
+ * - ASIL-001: raises the issue's ASIL label to match its inherited ASIL.
+ * - SG-001: adds an asil-d label (or provided asil).
+ */
+export async function quickFixFinding({ issueKey, ruleId, asil, as = 'user' }) {
+  const key = jira.normaliseIssueKey(issueKey);
+  const projectKey = projectOf(key);
+  const graph = await jira.loadGraph({ projectKey, extraKeys: [key], as });
+  const node = graph.nodes.get(key);
+  if (!node) throw new jira.UserError(`Issue ${key} not found in safety scope.`);
+
+  if (ruleId === 'ASIL-001') {
+    const targetAsil = node.inheritedAsil || asil;
+    if (!targetAsil) throw new jira.UserError(`Cannot determine inherited ASIL for ${key}.`);
+    const oldLabels = (node.labels || []).filter((l) => /^asil-(qm|[abcd])$/.test(l));
+    if (oldLabels.length) await jira.removeLabels(key, oldLabels, { as });
+    const newLabel = `asil-${targetAsil.toLowerCase()}`;
+    await jira.addLabels(key, [newLabel], { as });
+    return { fixed: true, ruleId, issueKey: key, action: `Updated ASIL label on ${key} to ${newLabel}.` };
+  }
+
+  if (ruleId === 'SG-001') {
+    const target = String(asil || 'D').toUpperCase();
+    const newLabel = `asil-${target.toLowerCase()}`;
+    await jira.addLabels(key, [newLabel], { as });
+    return { fixed: true, ruleId, issueKey: key, action: `Added ${newLabel} label to ${key}.` };
+  }
+
+  const spec = QUICK_FIX_CHILD_SPEC[ruleId];
+  if (!spec) throw new jira.UserError(`Quick fix is not available for rule ${ruleId}.`);
+
+  const project = await jira.getProject(projectKey, { as });
+  const types = (project.issueTypes || []).filter((t) => !t.subtask);
+  if (!types.length) throw new jira.UserError(`Project ${projectKey} has no usable issue types.`);
+  const issueType = types.find((t) => spec.issueTypePref.includes(t.name)) || types[0];
+
+  const linkTypes = await jira.getLinkTypes({ as });
+  const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
+  if (!linkType) throw new jira.UserError('No issue link types are configured in this Jira site.');
+
+  const labels = [spec.roleLabel];
+  if (node.asil && spec.roleLabel !== 'fusa-test') labels.push(`asil-${node.asil.toLowerCase()}`);
+
+  const created = await jira.createIssue(
+    {
+      project: { key: projectKey },
+      issuetype: { id: issueType.id },
+      summary: `${spec.prefix} ${key}: ${node.summary}`.slice(0, 240),
+      labels,
+    },
+    { as },
+  );
+  await jira.linkIssues(key, created.key, linkType, { as });
+  return {
+    fixed: true,
+    ruleId,
+    issueKey: key,
+    createdKey: created.key,
+    action: `Created ${created.key} (${spec.roleLabel}) and linked it to ${key}.`,
+  };
+}
+
+/**
+ * Generates a Markdown ISO 26262 Safety Case / Traceability Report for export.
+ */
+export async function exportSafetyCase({ projectKey, fixVersion, as = 'user' }) {
+  const r = await projectReadiness({ projectKey, fixVersion, as });
+  const lines = [
+    `# SafetyThread ISO 26262 Safety Case Report — ${r.projectKey}${r.fixVersion ? ` (${r.fixVersion})` : ''}`,
+    '',
+    `- **Generated:** ${new Date().toISOString()}`,
+    `- **Verdict:** ${r.verdict} (${r.score}/100)`,
+    `- **Blocking findings:** ${r.blockers} | **Major findings:** ${r.majors}`,
+    `- **Verification coverage:** ${r.verifiedRequirementCount}/${r.requirementCount} (${r.verificationCoverage}%)`,
+    `- **Tests:** ${r.tests.passed} passed / ${r.tests.failed} failed / ${r.tests.pending} pending`,
+    '',
+    '## Traceability Matrix by Safety Goal',
+    '',
+    '| Safety Goal | ASIL | Hazards | Reqs | Impl | Tests (Pass/Fail) | Verified |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...r.matrix.map(
+      (m) =>
+        `| ${m.key} ${m.summary.replace(/\|/g, '/')} | ${m.asil || '—'} | ${m.hazards.join(', ') || '—'} | ${m.requirements} | ${m.implementations} | ${m.tests} (${m.passedTests}/${m.failedTests}) | ${m.coverage}% |`,
+    ),
+    '',
+    `## Open Findings (${r.gaps.length})`,
+    '',
+    '| Severity | Rule | Issue | Level | ASIL | Problem | Recommended Fix |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...r.gaps.map(
+      (g) =>
+        `| ${g.severity.toUpperCase()} | ${g.ruleId} | ${g.key} | ${g.level} | ${g.asil} | ${g.message.replace(/\|/g, '/')} | ${g.fix.replace(/\|/g, '/')} |`,
+    ),
+  ];
+  return { projectKey: r.projectKey, fixVersion: r.fixVersion, markdown: lines.join('\n') };
 }

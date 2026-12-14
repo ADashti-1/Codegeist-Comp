@@ -42,6 +42,8 @@ modules:
         - assess-release-readiness
         - get-safety-evidence
         - record-impact-analysis
+        - quick-fix-finding
+        - export-safety-case
       skills:
         - iso26262-impact-analysis
   rovo:skill:
@@ -63,6 +65,8 @@ modules:
         - find-traceability-gaps
         - assess-release-readiness
         - get-safety-evidence
+        - export-safety-case
+        - quick-fix-finding
   action:
     - key: analyze-change-impact
       name: Analyze change impact
@@ -164,6 +168,45 @@ modules:
           required: true
           description: Why the decision was taken, including conditions such as tests to
             re-run.
+    - key: quick-fix-finding
+      name: Quick fix traceability finding
+      function: quickFixFinding
+      actionVerb: CREATE
+      description: |
+        Applies an automated fix for a SafetyThread traceability finding (e.g. VER-001 creates a linked verification test, ASIL-001 raises an ASIL downgrade to match its parent, SG-001 adds an ASIL label). Only call after user confirmation.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key to fix. Leave empty to use the issue currently open.
+        ruleId:
+          title: Rule ID
+          type: string
+          required: true
+          description: Finding rule ID such as VER-001, ASIL-001, SG-001, HAZ-001, SG-002, FSR-001, or TSR-001.
+        asil:
+          title: ASIL (optional)
+          type: string
+          required: false
+          description: Optional ASIL level (QM, A, B, C, or D) when fixing SG-001.
+    - key: export-safety-case
+      name: Export safety case report
+      function: exportSafetyCase
+      actionVerb: GET
+      description: |
+        Generates a complete Markdown ISO 26262 Safety Case and Traceability Matrix report for a Jira project or fix version.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Jira project key such as AEB. Leave empty to use the current project.
+        fixVersion:
+          title: Fix version
+          type: string
+          required: false
+          description: Optional release name to scope the report to.
   function:
     - key: resolver
       handler: index.resolverHandler
@@ -181,6 +224,10 @@ modules:
       handler: index.getSafetyEvidenceAction
     - key: recordImpactAnalysis
       handler: index.recordImpactAnalysisAction
+    - key: quickFixFinding
+      handler: index.quickFixFindingAction
+    - key: exportSafetyCase
+      handler: index.exportSafetyCaseAction
 resources:
   - key: issue-panel
     path: src/frontend/issue-panel.jsx
@@ -195,6 +242,14 @@ app:
   runtime:
     name: nodejs24.x
     memoryMB: 512
+  rovo:
+    tag: fusa
+    description: ISO 26262 functional-safety traceability, change impact analysis and release readiness for Jira.
+    keywords:
+      - iso26262
+      - safety
+      - asil
+      - automotive
 permissions:
   scopes:
     - read:jira-work

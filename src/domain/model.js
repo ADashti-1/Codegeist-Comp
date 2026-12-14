@@ -140,6 +140,7 @@ function toNode(issue) {
     explicitAsil: asilFromLabels(labels),
     decomposed: labels.includes('asil-decomposed'),
     testFailed: labels.includes('test-failed'),
+    updated: f.updated || null,
     links,
   };
 }
@@ -294,8 +295,22 @@ function findGaps(graph) {
 
     // ASIL inheritance: a refining element must not have a lower ASIL than its
     // parent unless decomposition is explicitly declared.
-    if (n.explicitAsil && n.inheritedAsil && ASIL_RANK[n.explicitAsil] < ASIL_RANK[n.inheritedAsil] && !n.decomposed && n.level !== LEVELS.VERIFICATION) {
-      add('ASIL-001', SEVERITY.BLOCKER, n, `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without declared decomposition.`, `Raise to asil-${n.inheritedAsil.toLowerCase()} or document an ASIL decomposition and add the asil-decomposed label.`);
+    if (n.explicitAsil && n.inheritedAsil && ASIL_RANK[n.explicitAsil] < ASIL_RANK[n.inheritedAsil] && n.level !== LEVELS.VERIFICATION) {
+      if (!n.decomposed) {
+        add('ASIL-001', SEVERITY.BLOCKER, n, `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without declared decomposition.`, `Raise to asil-${n.inheritedAsil.toLowerCase()} or document an ASIL decomposition and add the asil-decomposed label.`);
+      } else {
+        // ISO 26262-9 Clause 5: decomposition requires at least 2 independent redundant elements under the parent.
+        const parentKeys = [...(graph.parents.get(n.key) || [])];
+        const hasRedundantSibling = parentKeys.some((pk) => {
+          const siblings = [...(graph.children.get(pk) || [])]
+            .map((ck) => graph.nodes.get(ck))
+            .filter((c) => c && c.level === n.level);
+          return siblings.length >= 2;
+        });
+        if (!hasRedundantSibling) {
+          add('ASIL-002', SEVERITY.MAJOR, n, `Incomplete ASIL decomposition: labelled asil-decomposed (ASIL ${n.explicitAsil} under ASIL ${n.inheritedAsil}) but has no redundant sibling element.`, 'ISO 26262-9 requires at least 2 independent redundant elements for ASIL decomposition. Link the redundant sibling requirement.');
+        }
+      }
     }
 
     // Done implementation whose verification is not passed.
@@ -485,6 +500,20 @@ function traceMatrix(graph) {
   return rows;
 }
 
+/**
+ * Returns items in the issue's thread (including itself) whose `updated`
+ * timestamp is strictly newer than `sinceIso`. Used for stale sign-off detection.
+ */
+function findStaleItems(graph, key, sinceIso) {
+  if (!sinceIso || !graph.nodes.has(key)) return [];
+  const cutoff = Date.parse(sinceIso);
+  if (Number.isNaN(cutoff)) return [];
+  const items = [graph.nodes.get(key), ...ancestors(graph, key), ...descendants(graph, key)];
+  return items
+    .filter((n) => n && n.updated && !Number.isNaN(Date.parse(n.updated)) && Date.parse(n.updated) > cutoff)
+    .map((n) => ({ key: n.key, summary: n.summary, updated: n.updated }));
+}
+
 module.exports = {
   LEVELS,
   LEVEL_NAMES,
@@ -501,6 +530,7 @@ module.exports = {
   ancestors,
   descendants,
   findGaps,
+  findStaleItems,
   assessReadiness,
   analyzeImpact,
   threadFor,

@@ -15,12 +15,30 @@ import ForgeReconciler, {
   DonutChart,
   BarChart,
   Textfield,
+  TextArea,
+  Select,
   Label,
   EmptyState,
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { AsilLozenge, SeverityLozenge, IssueLink, StatCard } from './shared';
+
+const QUICK_FIXABLE_RULES = new Set(['HAZ-001', 'SG-001', 'SG-002', 'FSR-001', 'TSR-001', 'VER-001', 'ASIL-001']);
+const SEVERITY_OPTIONS = [
+  { label: 'All severities', value: 'all' },
+  { label: 'Blocker', value: 'blocker' },
+  { label: 'Major', value: 'major' },
+  { label: 'Minor', value: 'minor' },
+];
+const ASIL_OPTIONS = [
+  { label: 'All ASILs', value: 'all' },
+  { label: 'ASIL D', value: 'D' },
+  { label: 'ASIL C', value: 'C' },
+  { label: 'ASIL B', value: 'B' },
+  { label: 'ASIL A', value: 'A' },
+  { label: 'QM', value: 'QM' },
+];
 
 const VERDICT = {
   READY: { appearance: 'success', text: 'Ready for release' },
@@ -55,7 +73,14 @@ const App = () => {
   const [fixVersion, setFixVersion] = useState('');
   const [appliedVersion, setAppliedVersion] = useState('');
   const [seeding, setSeeding] = useState(false);
+  const [removingDemo, setRemovingDemo] = useState(false);
   const [seedMsg, setSeedMsg] = useState(null);
+  const [sevFilter, setSevFilter] = useState('all');
+  const [asilFilter, setAsilFilter] = useState('all');
+  const [searchFilter, setSearchFilter] = useState('');
+  const [fixingId, setFixingId] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportMd, setExportMd] = useState(null);
 
   const load = useCallback(async (version) => {
     setState((s) => ({ ...s, loading: true }));
@@ -79,6 +104,44 @@ const App = () => {
           : { appearance: 'information', text: `The demo safety case is already complete in this project (${res.data.alreadyPresent} issues). Open ${res.data.flagship} for the flagship change impact.` },
       );
       load(appliedVersion);
+    } else {
+      setSeedMsg({ appearance: 'error', text: res.error });
+    }
+  };
+
+  const removeDemoData = async () => {
+    setRemovingDemo(true);
+    setSeedMsg(null);
+    const res = /** @type {any} */ (await invoke('removeDemo'));
+    setRemovingDemo(false);
+    if (res.ok) {
+      setSeedMsg({ appearance: 'information', text: `Removed ${res.data.deleted} demo issue(s) from ${res.data.projectKey}.` });
+      load(appliedVersion);
+    } else {
+      setSeedMsg({ appearance: 'error', text: res.error });
+    }
+  };
+
+  const runQuickFix = async (g) => {
+    const id = `${g.ruleId}-${g.key}`;
+    setFixingId(id);
+    setSeedMsg(null);
+    const res = /** @type {any} */ (await invoke('quickFixFinding', { issueKey: g.key, ruleId: g.ruleId }));
+    setFixingId(null);
+    if (res.ok) {
+      setSeedMsg({ appearance: 'success', text: res.data.action });
+      load(appliedVersion);
+    } else {
+      setSeedMsg({ appearance: 'error', text: res.error });
+    }
+  };
+
+  const runExport = async () => {
+    setExporting(true);
+    const res = /** @type {any} */ (await invoke('exportSafetyCase', { fixVersion: appliedVersion || undefined }));
+    setExporting(false);
+    if (res.ok) {
+      setExportMd(res.data.markdown);
     } else {
       setSeedMsg({ appearance: 'error', text: res.error });
     }
@@ -132,6 +195,17 @@ const App = () => {
     .filter(([, v]) => v > 0)
     .map(([k, v]) => ({ asil: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, label: k === 'QM' || k === 'Unassigned' ? k : `ASIL ${k}`, value: v }));
   const levelData = LEVEL_ORDER.map((l) => ({ level: l, count: r.countsByLevel[l] || 0, kind: 'Items' }));
+  const versionOptions = [{ label: 'All versions', value: '' }, ...(r.versions || []).map((v) => ({ label: v.name, value: v.name }))];
+  const filteredGaps = r.gaps.filter((g) => {
+    if (sevFilter !== 'all' && g.severity !== sevFilter) return false;
+    if (asilFilter !== 'all' && g.asil !== asilFilter) return false;
+    if (searchFilter.trim()) {
+      const q = searchFilter.trim().toLowerCase();
+      const hay = `${g.key} ${g.ruleId} ${g.summary} ${g.message} ${g.fix}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   return (
     <Stack space="space.300">
@@ -147,7 +221,21 @@ const App = () => {
             <Inline space="space.100" alignBlock="end">
               <Stack space="space.050">
                 <Label labelFor="fixVersion">Fix version (optional)</Label>
-                <Textfield id="fixVersion" value={fixVersion} placeholder="e.g. AEB 2.3" onChange={(e) => setFixVersion(e.target.value)} />
+                {versionOptions.length > 1 ? (
+                  <Select
+                    inputId="fixVersion"
+                    options={versionOptions}
+                    value={versionOptions.find((o) => o.value === fixVersion) || versionOptions[0]}
+                    onChange={(opt) => {
+                      const val = (opt && opt.value) || '';
+                      setFixVersion(val);
+                      setAppliedVersion(val);
+                      load(val);
+                    }}
+                  />
+                ) : (
+                  <Textfield id="fixVersion" value={fixVersion} placeholder="e.g. AEB 2.3" onChange={(e) => setFixVersion(e.target.value)} />
+                )}
               </Stack>
               <Button
                 onClick={() => {
@@ -157,6 +245,9 @@ const App = () => {
                 isDisabled={state.loading}
               >
                 {state.loading ? 'Loading…' : 'Assess'}
+              </Button>
+              <Button appearance="subtle" onClick={runExport} isDisabled={exporting}>
+                {exporting ? 'Exporting…' : 'Export report'}
               </Button>
             </Inline>
           </Inline>
@@ -235,8 +326,32 @@ const App = () => {
       </Stack>
 
       <Stack space="space.100">
-        <Heading size="medium">{`Findings (${r.gaps.length})`}</Heading>
+        <Heading size="medium">{`Findings (${filteredGaps.length}${filteredGaps.length !== r.gaps.length ? ` of ${r.gaps.length}` : ''})`}</Heading>
         <Text color="color.text.subtle">Ordered by severity and ASIL. Each finding says exactly what to fix.</Text>
+        <Inline space="space.150" alignBlock="end" shouldWrap>
+          <Stack space="space.050">
+            <Label labelFor="sevFilter">Severity</Label>
+            <Select
+              inputId="sevFilter"
+              options={SEVERITY_OPTIONS}
+              value={SEVERITY_OPTIONS.find((o) => o.value === sevFilter)}
+              onChange={(opt) => setSevFilter((opt && opt.value) || 'all')}
+            />
+          </Stack>
+          <Stack space="space.050">
+            <Label labelFor="asilFilter">ASIL</Label>
+            <Select
+              inputId="asilFilter"
+              options={ASIL_OPTIONS}
+              value={ASIL_OPTIONS.find((o) => o.value === asilFilter)}
+              onChange={(opt) => setAsilFilter((opt && opt.value) || 'all')}
+            />
+          </Stack>
+          <Stack space="space.050">
+            <Label labelFor="searchFilter">Search</Label>
+            <Textfield id="searchFilter" value={searchFilter} placeholder="Issue key, rule, or text" onChange={(e) => setSearchFilter(e.target.value)} />
+          </Stack>
+        </Inline>
         <DynamicTable
           rowsPerPage={15}
           head={{
@@ -248,20 +363,34 @@ const App = () => {
               { key: 'a', content: 'ASIL' },
               { key: 'm', content: 'Problem' },
               { key: 'f', content: 'Fix' },
+              { key: 'act', content: 'Action' },
             ],
           }}
-          rows={r.gaps.map((g, i) => ({
-            key: `${g.ruleId}-${g.key}-${i}`,
-            cells: [
-              { key: 's', content: <SeverityLozenge severity={g.severity} /> },
-              { key: 'r', content: g.ruleId },
-              { key: 'k', content: <IssueLink issueKey={g.key} /> },
-              { key: 'l', content: g.level },
-              { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
-              { key: 'm', content: g.message },
-              { key: 'f', content: g.fix },
-            ],
-          }))}
+          rows={filteredGaps.map((g, i) => {
+            const id = `${g.ruleId}-${g.key}`;
+            return {
+              key: `${id}-${i}`,
+              cells: [
+                { key: 's', content: <SeverityLozenge severity={g.severity} /> },
+                { key: 'r', content: g.ruleId },
+                { key: 'k', content: <IssueLink issueKey={g.key} /> },
+                { key: 'l', content: g.level },
+                { key: 'a', content: g.asil === 'n/a' ? '—' : <AsilLozenge asil={g.asil} /> },
+                { key: 'm', content: g.message },
+                { key: 'f', content: g.fix },
+                {
+                  key: 'act',
+                  content: QUICK_FIXABLE_RULES.has(g.ruleId) ? (
+                    <Button appearance="subtle" spacing="compact" isDisabled={fixingId === id} onClick={() => runQuickFix(g)}>
+                      {fixingId === id ? 'Fixing…' : 'Quick fix'}
+                    </Button>
+                  ) : (
+                    '—'
+                  ),
+                },
+              ],
+            };
+          })}
           emptyView={
             <Text>
               <Strong>No findings.</Strong> Every hazard, goal and requirement is traced and verified.
@@ -270,10 +399,27 @@ const App = () => {
         />
       </Stack>
 
-      <Inline space="space.100" alignBlock="center">
+      {exportMd ? (
+        <Stack space="space.100">
+          <Inline space="space.100" alignBlock="center" spread="space-between">
+            <Heading size="medium">Exported Safety Case (Markdown)</Heading>
+            <Button appearance="subtle" onClick={() => setExportMd(null)}>
+              Close
+            </Button>
+          </Inline>
+          <TextArea value={exportMd} isReadOnly minimumRows={10} />
+        </Stack>
+      ) : null}
+
+      <Inline space="space.100" alignBlock="center" shouldWrap>
         <Button appearance="subtle" onClick={seed} isDisabled={seeding}>
           {seeding ? 'Creating demo issues…' : 'Load AEB demo safety case'}
         </Button>
+        {r.hasDemoData ? (
+          <Button appearance="subtle" onClick={removeDemoData} isDisabled={removingDemo}>
+            {removingDemo ? 'Removing demo…' : 'Remove demo data'}
+          </Button>
+        ) : null}
         <Text size="small" color="color.text.subtle">Ask the Safety Assessor agent in Rovo: "Is {r.projectKey} ready for the next safety release?"</Text>
       </Inline>
     </Stack>

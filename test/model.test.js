@@ -127,3 +127,38 @@ test('cycles in links do not hang traversal', () => {
   assert.equal(m.descendants(g, 'C-1').length, 0);
   assert.ok(m.findGaps(g).length > 0);
 });
+
+test('ASIL-002 flags incomplete decomposition without a redundant sibling', () => {
+  const mk = (key, labels, links) => ({
+    key,
+    fields: { summary: key, labels, status: { name: 'Done', statusCategory: { key: 'done' } }, issuelinks: links.map((k) => ({ type: { name: 'Relates' }, outwardIssue: { key: k } })) },
+  });
+  const g1 = m.buildGraph([
+    mk('D-1', ['fusa-safety-goal', 'asil-d'], ['D-2']),
+    mk('D-2', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['D-1']),
+  ]);
+  const gaps1 = m.findGaps(g1);
+  assert.ok(gaps1.some((g) => g.ruleId === 'ASIL-002' && g.key === 'D-2'));
+
+  const g2 = m.buildGraph([
+    mk('D-1', ['fusa-safety-goal', 'asil-d'], ['D-2', 'D-3']),
+    mk('D-2', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['D-1']),
+    mk('D-3', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['D-1']),
+  ]);
+  const gaps2 = m.findGaps(g2);
+  assert.ok(!gaps2.some((g) => g.ruleId === 'ASIL-002'));
+});
+
+test('findStaleItems detects thread changes after sign-off timestamp', () => {
+  const mk = (key, labels, links, updated) => ({
+    key,
+    fields: { summary: key, labels, updated, status: { name: 'Done', statusCategory: { key: 'done' } }, issuelinks: links.map((k) => ({ type: { name: 'Relates' }, outwardIssue: { key: k } })) },
+  });
+  const g = m.buildGraph([
+    mk('S-1', ['fusa-safety-goal', 'asil-d'], ['S-2'], '2026-01-01T10:00:00.000Z'),
+    mk('S-2', ['fusa-impl'], ['S-1'], '2026-01-05T12:00:00.000Z'),
+  ]);
+  assert.equal(m.findStaleItems(g, 'S-2', '2026-01-06T00:00:00.000Z').length, 0);
+  const stale = m.findStaleItems(g, 'S-2', '2026-01-02T00:00:00.000Z');
+  assert.deepEqual(stale.map((x) => x.key), ['S-2']);
+});
