@@ -2,14 +2,22 @@ import { kvs } from '@forge/kvs';
 import * as jira from './jira';
 import * as safety from './safety';
 import { getDevelopmentEvidence } from './teamworkGraph';
+import { RULES_CATALOGUE, findGaps } from '../domain/model';
 import { buildExplorerGraph } from '../domain/graphExplorer';
 import { buildLiveChangeImpact } from '../domain/changeImpact';
 import { evaluateEvidenceFreshness, EVIDENCE_STATUS } from '../domain/evidenceFreshness';
 import { buildStarterGsn, evaluateGsnDynamics, generateGsnProposals } from '../domain/gsn';
+import { investigateFinding as runInvestigation, reassessEngineerProposal } from '../domain/investigator';
+import { previewQuickFix, checkDuplicateIssue } from '../domain/quickFixes';
+import { calculateTeamWorkload, generateWorkflowPlan } from '../domain/workflowOrchestrator';
 
 const evidenceKey = (projectKey) => `evidence:${projectKey}`;
 const gsnKey = (projectKey) => `gsn:${projectKey}`;
 const twinKey = (projectKey) => `twin:${projectKey}`;
+const investigationsKey = (projectKey) => `investigations:${projectKey}`;
+const actionLogKey = (projectKey) => `action-log:${projectKey}`;
+const impactLogKey = (projectKey) => `impact-log:${projectKey}`;
+const workflowsKey = (projectKey) => `workflows:${projectKey}`;
 
 async function getSignOffsMap(graph) {
   const keys = [...graph.nodes.keys()];
@@ -24,12 +32,16 @@ async function getSignOffsMap(graph) {
  */
 export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as = 'user' }) {
   const key = jira.normaliseProjectKey(projectKey);
-  const [readiness, graph, evidenceHistory, savedGsn, twinScenarios] = await Promise.all([
+  const [readiness, graph, evidenceHistory, savedGsn, twinScenarios, actionLog, impactHistory, activeWorkflows, investigationHistory] = await Promise.all([
     safety.projectReadiness({ projectKey: key, fixVersion, as }),
     jira.loadGraph({ projectKey: key, fixVersion: fixVersion || undefined, as }),
     kvs.get(evidenceKey(key)).catch(() => []),
     kvs.get(gsnKey(key)).catch(() => null),
     kvs.get(twinKey(key)).catch(() => []),
+    kvs.get(actionLogKey(key)).catch(() => []),
+    kvs.get(impactLogKey(key)).catch(() => []),
+    kvs.get(workflowsKey(key)).catch(() => []),
+    kvs.get(investigationsKey(key)).catch(() => []),
   ]);
 
   const signOffsByKey = await getSignOffsMap(graph);
@@ -48,6 +60,11 @@ export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as =
     gsn,
     gsnProposals,
     twinScenarios: twinScenarios || [],
+    actionLog: actionLog || [],
+    impactHistory: impactHistory || [],
+    activeWorkflows: activeWorkflows || [],
+    investigationHistory: investigationHistory || [],
+    rulesCatalogue: RULES_CATALOGUE,
     integrationStatus: {
       jira: { connected: true, note: 'Live Jira Cloud REST API' },
       teamworkGraph: { connected: Boolean(cloudId), note: cloudId ? 'Available via Atlassian Teamwork Graph' : 'Cloud ID unavailable in current context' },
@@ -62,16 +79,27 @@ export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as =
 export async function getLiveImpactData({ issueKey, projectKey, cloudId, as = 'user' }) {
   const key = jira.normaliseIssueKey(issueKey);
   const pKey = projectKey ? jira.normaliseProjectKey(projectKey) : key.split('-')[0];
-  const [graph, evidenceHistory, savedGsn] = await Promise.all([
+  const [graph, evidenceHistory, savedGsn, changelog] = await Promise.all([
     jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
     kvs.get(evidenceKey(pKey)).catch(() => []),
     kvs.get(gsnKey(pKey)).catch(() => null),
+    jira.getIssueChangelog(key, { as }),
   ]);
 
   const signOffsByKey = await getSignOffsMap(graph);
   const freshness = evaluateEvidenceFreshness(graph, evidenceHistory || [], signOffsByKey, {});
   const gsn = savedGsn ? evaluateGsnDynamics(savedGsn, graph, freshness) : null;
-  const impactData = buildLiveChangeImpact(graph, key, freshness.items, gsn);
+  const findings = findGaps(graph);
+  const impactData = buildLiveChangeImpact(graph, key, freshness.items, gsn, { changelog, findings });
+
+  const log = (await kvs.get(impactLogKey(pKey)).catch(() => [])) || [];
+  log.unshift({
+    at: new Date().toISOString(),
+    issueKey: key,
+    inSafetyScope: impactData.inSafetyScope,
+    counts: impactData.counts,
+  });
+  await kvs.set(impactLogKey(pKey), log.slice(0, 50)).catch(() => {});
 
   const node = graph.nodes.get(key);
   let devEvidence = null;
@@ -207,4 +235,252 @@ export async function createTwinVerificationTask({ projectKey, scenarioName, sum
   }
 
   return { createdKey: created.key, message: `Created proposed verification task ${created.key} (marked fusa-sim-proposed).` };
+}
+
+export async function investigateFinding({ projectKey, issueKey, ruleId, cloudId, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const [graph, evidenceHistory, savedGsn, impactHistory, feedbackHistory] = await Promise.all([
+    jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
+    kvs.get(evidenceKey(pKey)).catch(() => []),
+    kvs.get(gsnKey(pKey)).catch(() => null),
+    kvs.get(impactLogKey(pKey)).catch(() => []),
+    kvs.get(investigationsKey(pKey)).catch(() => []),
+  ]);
+
+  const signOffsByKey = await getSignOffsMap(graph);
+  const freshness = evaluateEvidenceFreshness(graph, evidenceHistory || [], signOffsByKey, {});
+  const gsn = savedGsn ? evaluateGsnDynamics(savedGsn, graph, freshness) : null;
+  const allFindings = findGaps(graph);
+  const finding =
+    allFindings.find((f) => f.key === key && (!ruleId || f.ruleId === ruleId)) ||
+    { key, ruleId: ruleId || 'GENERAL', severity: 'major', message: `Manual investigation on ${key}`, fix: 'Review traceability and evidence.' };
+
+  const node = graph.nodes.get(key);
+  let devEvidence = null;
+  if (cloudId && node && node.id) {
+    devEvidence = await getDevelopmentEvidence(cloudId, node.id).catch(() => null);
+  }
+
+  const investigation = runInvestigation({
+    finding,
+    graph,
+    evidenceItems: freshness.items,
+    gsnDoc: gsn,
+    impactHistory: impactHistory || [],
+    allFindings,
+    devEvidence,
+  });
+
+  const history = (feedbackHistory || []).filter((h) => h.issueKey === key && (!ruleId || h.ruleId === ruleId));
+  return { investigation, history };
+}
+
+export async function submitInvestigationFeedback({
+  projectKey,
+  issueKey,
+  ruleId,
+  actionType,
+  optionId,
+  proposalText,
+  additionalEvidence,
+  as = 'user',
+}) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const [me, graph, existingHistory] = await Promise.all([
+    jira.getMyself(),
+    jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
+    kvs.get(investigationsKey(pKey)).catch(() => []),
+  ]);
+
+  const allFindings = findGaps(graph);
+  const finding =
+    allFindings.find((f) => f.key === key && (!ruleId || f.ruleId === ruleId)) ||
+    { key, ruleId: ruleId || 'GENERAL', severity: 'major', asil: 'QM', message: `Investigation on ${key}` };
+
+  const reassessment = reassessEngineerProposal({
+    investigation: null,
+    finding,
+    actionType,
+    proposalText,
+    additionalEvidence,
+    graph,
+  });
+
+  const entry = {
+    id: `INV-${Date.now()}`,
+    at: new Date().toISOString(),
+    by: me.accountId,
+    byName: me.displayName,
+    issueKey: key,
+    ruleId: finding.ruleId,
+    actionType,
+    optionId: optionId || null,
+    proposalText: String(proposalText || '').slice(0, 1500),
+    additionalEvidence: String(additionalEvidence || '').slice(0, 500),
+    reassessment,
+  };
+
+  const next = [entry, ...(existingHistory || [])].slice(0, 100);
+  await kvs.set(investigationsKey(pKey), next);
+  return { recorded: true, entry, history: next.filter((h) => h.issueKey === key && h.ruleId === finding.ruleId) };
+}
+
+export async function previewQuickFixAction({ projectKey, actionType, issueKey, targetKey, ruleId, summary, rationale, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const graph = await jira.loadGraph({ projectKey: pKey, extraKeys: [key], as });
+  return previewQuickFix({ actionType, issueKey: key, targetKey, ruleId, graph, assignee: null, summary, rationale });
+}
+
+export async function executeQuickFixAction({ projectKey, actionType, issueKey, targetKey, ruleId, summary, rationale, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const me = await jira.getMyself();
+  let result;
+
+  if (['HAZ-001', 'SG-001', 'SG-002', 'FSR-001', 'TSR-001', 'VER-001', 'ASIL-001'].includes(actionType)) {
+    result = await safety.quickFixFinding({ issueKey: key, ruleId: actionType, asil: undefined, as });
+  } else if (actionType === 'CREATE_FOLLOWUP' || actionType === 'REQUEST_TEST_RERUN' || actionType === 'FLAG_EVIDENCE') {
+    result = await executeImpactAction({ projectKey: pKey, issueKey: key, actionType, summary, rationale, as });
+  } else if (actionType === 'ADD_JIRA_LINK' && targetKey) {
+    const tKey = jira.normaliseIssueKey(targetKey);
+    const linkTypes = await jira.getLinkTypes({ as });
+    const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
+    if (!linkType) throw new jira.UserError('No Jira link types configured.');
+    await jira.linkIssues(key, tKey, linkType, { as });
+    result = { actionType, message: `Linked ${key} -> ${tKey} (${linkType}).` };
+  } else {
+    const existing = await jira.searchProjectWorkload(pKey, { as });
+    const taskSummary = (summary || `[${actionType}] ${key}: ${rationale || 'Safety remediation'}`).slice(0, 240);
+    const dup = checkDuplicateIssue(existing, { summary: taskSummary, label: null, linkedKey: key });
+    if (dup.isDuplicate) {
+      throw new jira.UserError(`Duplicate prevented: ${dup.reason}`);
+    }
+    const project = await jira.getProject(pKey, { as });
+    const types = (project.issueTypes || []).filter((t) => !t.subtask);
+    const taskType = types.find((t) => t.name === 'Task') || types[0];
+    if (!taskType) throw new jira.UserError(`Project ${pKey} has no usable issue types.`);
+
+    const labels =
+      actionType === 'CREATE_SAFETY_GOAL'
+        ? ['fusa-safety-goal']
+        : actionType === 'CREATE_VERIFICATION_TASK' || actionType === 'CREATE_REGRESSION_TASK'
+          ? ['fusa-test']
+          : ['fusa-remediation'];
+
+    const created = await jira.createIssue(
+      { project: { key: pKey }, issuetype: { id: taskType.id }, summary: taskSummary, labels },
+      { as },
+    );
+    const linkTypes = await jira.getLinkTypes({ as });
+    const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
+    if (linkType) await jira.linkIssues(key, created.key, linkType, { as }).catch(() => {});
+    result = { actionType, createdKey: created.key, message: `Created ${created.key} and linked to ${key}.` };
+  }
+
+  const log = (await kvs.get(actionLogKey(pKey)).catch(() => [])) || [];
+  log.unshift({
+    at: new Date().toISOString(),
+    by: me.displayName,
+    issueKey: key,
+    ruleId: ruleId || null,
+    actionType,
+    message: result.message || result.action || 'Executed',
+  });
+  await kvs.set(actionLogKey(pKey), log.slice(0, 100));
+  return result;
+}
+
+export async function generateWorkflowProposal({ projectKey, issueKey, ruleId, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const key = jira.normaliseIssueKey(issueKey);
+  const [graph, projectIssues, assignableUsers] = await Promise.all([
+    jira.loadGraph({ projectKey: pKey, extraKeys: [key], as }),
+    jira.searchProjectWorkload(pKey, { as }),
+    jira.getProjectAssignableUsers(pKey, { as }),
+  ]);
+
+  const allFindings = findGaps(graph);
+  const finding =
+    allFindings.find((f) => f.key === key && (!ruleId || f.ruleId === ruleId)) ||
+    { key, ruleId: ruleId || 'GENERAL', severity: 'major', asil: 'QM', message: `Remediation for ${key}`, fix: 'Remediate and verify.' };
+
+  const investigation = runInvestigation({ finding, graph, allFindings });
+  const workloadProfiles = calculateTeamWorkload(projectIssues, assignableUsers);
+  const plan = generateWorkflowPlan({
+    investigation,
+    finding,
+    graph,
+    workloadProfiles,
+    existingIssues: projectIssues,
+  });
+
+  return { plan, workloadProfiles };
+}
+
+export async function approveWorkflowPlan({ projectKey, plan, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const me = await jira.getMyself();
+  const [project, linkTypes, existingIssues] = await Promise.all([
+    jira.getProject(pKey, { as }),
+    jira.getLinkTypes({ as }),
+    jira.searchProjectWorkload(pKey, { as }),
+  ]);
+
+  const types = (project.issueTypes || []).filter((t) => !t.subtask);
+  const taskType = types.find((t) => t.name === 'Task') || types[0];
+  if (!taskType) throw new jira.UserError(`Project ${pKey} has no usable issue types.`);
+  const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
+
+  const selectedTasks = (plan.tasks || []).filter((t) => t.selected !== false);
+  const createdByPlanId = new Map();
+  const created = [];
+  const skipped = [];
+
+  for (const t of selectedTasks) {
+    const dup = checkDuplicateIssue(existingIssues, { summary: t.title, label: 'fusa-workflow', linkedKey: plan.findingKey });
+    if (dup.isDuplicate) {
+      skipped.push({ id: t.id, title: t.title, reason: dup.reason });
+      continue;
+    }
+
+    const fields = {
+      project: { key: pKey },
+      issuetype: { id: taskType.id },
+      summary: String(t.title).slice(0, 240),
+      labels: ['fusa-workflow', ...(t.taskType === 'VERIFICATION' ? ['fusa-test'] : [])],
+    };
+    if (t.assigneeAccountId) fields.assignee = { accountId: t.assigneeAccountId };
+
+    const issue = await jira.createIssue(fields, { as });
+    createdByPlanId.set(t.id, issue.key);
+    created.push({ planTaskId: t.id, key: issue.key, title: t.title, assignee: t.assigneeDisplayName || 'Unassigned' });
+
+    if (linkType) {
+      for (const rk of t.relatedIssues || []) {
+        await jira.linkIssues(rk, issue.key, linkType, { as }).catch(() => {});
+      }
+      for (const depId of t.dependencies || []) {
+        const depKey = createdByPlanId.get(depId);
+        if (depKey) await jira.linkIssues(depKey, issue.key, linkType, { as }).catch(() => {});
+      }
+    }
+  }
+
+  const workflows = (await kvs.get(workflowsKey(pKey)).catch(() => [])) || [];
+  const record = {
+    planId: plan.planId,
+    findingKey: plan.findingKey,
+    ruleId: plan.ruleId,
+    approvedAt: new Date().toISOString(),
+    approvedBy: me.displayName,
+    created,
+    skipped,
+  };
+  workflows.unshift(record);
+  await kvs.set(workflowsKey(pKey), workflows.slice(0, 50));
+
+  return { approved: true, created, skipped, record };
 }

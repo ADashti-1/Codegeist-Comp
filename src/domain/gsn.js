@@ -166,10 +166,28 @@ function evaluateGsnDynamics(gsnDoc, graph, freshnessReport) {
       }
     }
 
-    return { ...n, dynamicStatus, dynamicReasons: reasons };
+    let livingEvidenceState = 'AVAILABLE';
+    if (dynamicStatus === 'EVIDENCE_FAILED' || dynamicStatus === 'TRACEABILITY_LOST') {
+      livingEvidenceState = (n.evidenceIds || []).length === 0 && (n.jiraKeys || []).length === 0 ? 'MISSING' : 'POTENTIALLY_INVALIDATED';
+    } else if (dynamicStatus === 'REASSESSMENT_REQUIRED') {
+      livingEvidenceState = 'OUTDATED';
+    } else if ((n.evidenceIds || []).length === 0 && n.type === GSN_TYPES.SOLUTION) {
+      livingEvidenceState = 'MISSING';
+    }
+
+    return {
+      ...n,
+      dynamicStatus,
+      livingEvidenceState,
+      dynamicReasons: reasons,
+    };
   });
 
-  return { ...gsnDoc, nodes: evaluatedNodes };
+  return {
+    ...gsnDoc,
+    sufficiencyNote: 'A Jira relationship alone does not prove evidence sufficiency; independent review and current verification results are required.',
+    nodes: evaluatedNodes,
+  };
 }
 
 /**

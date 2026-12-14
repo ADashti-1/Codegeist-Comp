@@ -9,24 +9,69 @@ const IMPACT_CATEGORIES = {
   NO_DEMONSTRATED_IMPACT: 'NO_DEMONSTRATED_IMPACT',
 };
 
+const IMPACT_CLASSES = {
+  CONFIRMED_IMPACT: 'CONFIRMED_IMPACT',
+  POTENTIAL_IMPACT: 'POTENTIAL_IMPACT',
+  REQUIRES_HUMAN_REVIEW: 'REQUIRES_HUMAN_REVIEW',
+  NO_IDENTIFIED_IMPACT: 'NO_IDENTIFIED_IMPACT',
+};
+
+function parseJiraChangelog(changelog = []) {
+  const recentChanges = [];
+  for (const entry of changelog || []) {
+    const at = entry.created || null;
+    const author = (entry.author && entry.author.displayName) || 'Unknown';
+    for (const item of entry.items || []) {
+      recentChanges.push({
+        at,
+        author,
+        field: item.field || 'unknown',
+        from: item.fromString || item.from || '',
+        to: item.toString || item.to || '',
+      });
+    }
+  }
+  return {
+    hasJiraChangelog: recentChanges.length > 0,
+    recentChanges: recentChanges.slice(0, 15),
+    note: recentChanges.length
+      ? `Retrieved ${recentChanges.length} recent field change(s) from Jira changelog.`
+      : 'No recent Jira field changelog entries available; dependency analysis is based on current graph state.',
+  };
+}
+
 /**
  * Builds a live, safety-specific change-impact assessment for `issueKey`.
  * Classifies all project items into 4 explicit categories without blindly
  * invalidating unrelated downstream evidence.
  */
-function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = null) {
+function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = null, options = {}) {
   const impact = analyzeImpact(graph, issueKey);
+  const changeSummary = parseJiraChangelog(options.changelog || []);
+  const allFindings = Array.isArray(options.findings) ? options.findings : [];
+
   if (!impact.inSafetyScope) {
     return {
       issueKey,
       inSafetyScope: false,
       message: impact.message,
+      changeSummary,
       affectedItems: [],
       affectedEvidence: [],
       affectedClaims: [],
+      affectedFindings: [],
       verificationRecommendations: [],
       recommendedActions: [],
-      counts: { direct: 0, indirect: 0, potentialReview: 0, noDemonstratedImpact: graph.nodes.size },
+      counts: {
+        direct: 0,
+        indirect: 0,
+        potentialReview: 0,
+        noDemonstratedImpact: graph.nodes.size,
+        confirmed: 0,
+        potential: 0,
+        requiresReview: 0,
+        noImpact: graph.nodes.size,
+      },
     };
   }
 
@@ -44,17 +89,31 @@ function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = nul
   const affectedItems = [];
   for (const n of graph.nodes.values()) {
     let category = IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT;
+    let impactClass = IMPACT_CLASSES.NO_IDENTIFIED_IMPACT;
+    let dependencyType = 'NONE';
+    let reassessmentNeeded = false;
     let reason = 'No dependency path to the changed item.';
 
     if (directKeys.has(n.key)) {
       category = IMPACT_CATEGORIES.DIRECT;
-      reason = n.key === issueKey ? 'Changed engineering item.' : 'Direct 1-hop dependency.';
+      impactClass = IMPACT_CLASSES.CONFIRMED_IMPACT;
+      dependencyType = 'DIRECT';
+      reassessmentNeeded = true;
+      reason = n.key === issueKey
+        ? 'Changed engineering item — direct source of modification.'
+        : 'Direct 1-hop Jira dependency; interface or requirement alignment must be verified.';
     } else if (threadKeys.has(n.key)) {
       category = IMPACT_CATEGORIES.INDIRECT;
-      reason = 'Transitive dependency in the same safety thread.';
+      impactClass = IMPACT_CLASSES.POTENTIAL_IMPACT;
+      dependencyType = 'INDIRECT';
+      reassessmentNeeded = true;
+      reason = 'Transitive dependency in the same safety thread; assess whether change propagates across intermediate nodes.';
     } else if (siblingKeys.has(n.key)) {
       category = IMPACT_CATEGORIES.POTENTIAL_REVIEW;
-      reason = 'Sibling implementation sharing a safety requirement; review interface impact.';
+      impactClass = IMPACT_CLASSES.REQUIRES_HUMAN_REVIEW;
+      dependencyType = 'SIBLING';
+      reassessmentNeeded = true;
+      reason = 'Sibling implementation sharing a safety requirement; human review needed for shared interface or timing impact.';
     }
 
     affectedItems.push({
@@ -64,6 +123,9 @@ function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = nul
       asil: n.asil || 'n/a',
       status: n.status || 'Unknown',
       category,
+      impactClass,
+      dependencyType,
+      reassessmentNeeded,
       reason,
     });
   }
@@ -140,13 +202,17 @@ function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = nul
     },
   ];
 
+  const affectedFindings = allFindings.filter((f) => impactedKeySet.has(f.key));
+
   return {
     issueKey,
     inSafetyScope: true,
+    changeSummary,
     impact,
     affectedItems,
     affectedEvidence,
     affectedClaims,
+    affectedFindings,
     verificationRecommendations,
     recommendedActions,
     counts: {
@@ -154,6 +220,10 @@ function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = nul
       indirect: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.INDIRECT).length,
       potentialReview: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.POTENTIAL_REVIEW).length,
       noDemonstratedImpact: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT).length,
+      confirmed: affectedItems.filter((i) => i.impactClass === IMPACT_CLASSES.CONFIRMED_IMPACT).length,
+      potential: affectedItems.filter((i) => i.impactClass === IMPACT_CLASSES.POTENTIAL_IMPACT).length,
+      requiresReview: affectedItems.filter((i) => i.impactClass === IMPACT_CLASSES.REQUIRES_HUMAN_REVIEW).length,
+      noImpact: affectedItems.filter((i) => i.impactClass === IMPACT_CLASSES.NO_IDENTIFIED_IMPACT).length,
     },
   };
 }
@@ -185,6 +255,7 @@ function formatImpactMarkdown(data) {
 
 module.exports = {
   IMPACT_CATEGORIES,
+  IMPACT_CLASSES,
   buildLiveChangeImpact,
   formatImpactMarkdown,
 };

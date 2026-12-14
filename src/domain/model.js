@@ -41,7 +41,9 @@ const ROLE_LABELS = Object.freeze({
   'fusa-hazard': LEVELS.HAZARD,
   'fusa-safety-goal': LEVELS.SAFETY_GOAL,
   'fusa-fsr': LEVELS.FSR,
+  'fusa-sys-req': LEVELS.FSR,
   'fusa-tsr': LEVELS.TSR,
+  'fusa-sw-req': LEVELS.TSR,
   'fusa-impl': LEVELS.IMPLEMENTATION,
   'fusa-test': LEVELS.VERIFICATION,
 });
@@ -105,6 +107,19 @@ function maxAsil(a, b) {
   return ASIL_RANK[a] >= ASIL_RANK[b] ? a : b;
 }
 
+function extractAdfText(doc) {
+  if (!doc) return '';
+  if (typeof doc === 'string') return doc;
+  const parts = [];
+  const walkAdf = (node) => {
+    if (!node) return;
+    if (typeof node.text === 'string') parts.push(node.text);
+    if (Array.isArray(node.content)) node.content.forEach(walkAdf);
+  };
+  walkAdf(doc);
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Normalises a raw Jira issue (REST v3 shape) into a SafetyThread node.
  * Accepts already-normalised nodes too (used by tests/demo).
@@ -125,6 +140,11 @@ function toNode(issue) {
       });
     }
   }
+  const subStage = labels.includes('fusa-sys-req')
+    ? 'System Requirement'
+    : labels.includes('fusa-sw-req')
+      ? 'Software Requirement'
+      : null;
   return {
     __node: true,
     id: issue.id ? String(issue.id) : undefined,
@@ -138,9 +158,16 @@ function toNode(issue) {
     fixVersions: (f.fixVersions || []).map((v) => v.name),
     explicitLevel: levelFromLabels(labels),
     explicitAsil: asilFromLabels(labels),
+    subStage,
     decomposed: labels.includes('asil-decomposed'),
     testFailed: labels.includes('test-failed'),
     updated: f.updated || null,
+    created: f.created || null,
+    priority: (f.priority && f.priority.name) || null,
+    duedate: f.duedate || null,
+    timeEstimateSeconds: typeof f.timeestimate === 'number' ? f.timeestimate : null,
+    originalEstimateSeconds: typeof f.timeoriginalestimate === 'number' ? f.timeoriginalestimate : null,
+    descriptionText: extractAdfText(f.description),
     links,
   };
 }
@@ -514,6 +541,19 @@ function findStaleItems(graph, key, sinceIso) {
     .map((n) => ({ key: n.key, summary: n.summary, updated: n.updated }));
 }
 
+const RULES_CATALOGUE = Object.freeze([
+  { ruleId: 'HAZ-001', severity: 'blocker', clause: 'ISO 26262-3 Cl. 6', title: 'Hazard without Safety Goal', check: 'Every fusa-hazard must link to at least one fusa-safety-goal.' },
+  { ruleId: 'SG-001', severity: 'blocker', clause: 'ISO 26262-3 Cl. 6.4.3', title: 'Safety Goal missing ASIL', check: 'Every fusa-safety-goal must carry an explicit asil-qm/a/b/c/d label.' },
+  { ruleId: 'SG-002', severity: 'blocker', clause: 'ISO 26262-4 Cl. 6', title: 'Safety Goal without FSR', check: 'Every fusa-safety-goal must refine into at least one fusa-fsr.' },
+  { ruleId: 'FSR-001', severity: 'major', clause: 'ISO 26262-4 Cl. 6', title: 'FSR without TSR or Implementation', check: 'Every fusa-fsr must link downstream to a fusa-tsr or implementation.' },
+  { ruleId: 'TSR-001', severity: 'major', clause: 'ISO 26262-6 Cl. 6', title: 'TSR without Implementation', check: 'Every fusa-tsr must link downstream to an implementation item.' },
+  { ruleId: 'VER-001', severity: 'blocker', clause: 'ISO 26262-6 Cl. 9/10', title: 'Requirement without Verification Test', check: 'Every safety requirement must link to at least one fusa-test.' },
+  { ruleId: 'VER-002', severity: 'blocker', clause: 'ISO 26262-6 Cl. 10', title: 'Verification Test Failed', check: 'A linked fusa-test carrying test-failed blocks release readiness.' },
+  { ruleId: 'ASIL-001', severity: 'blocker', clause: 'ISO 26262-9 Cl. 5', title: 'Unexplained ASIL Downgrade', check: 'Child ASIL lower than parent ASIL without asil-decomposed.' },
+  { ruleId: 'ASIL-002', severity: 'major', clause: 'ISO 26262-9 Cl. 5.4', title: 'Incomplete ASIL Decomposition', check: 'asil-decomposed requires >= 2 redundant child branches.' },
+  { ruleId: 'IMPL-001', severity: 'minor', clause: 'ISO 26262-8 Cl. 6', title: 'Untraced Implementation', check: 'Implementation item linked to safety scope without upstream TSR/FSR.' },
+]);
+
 module.exports = {
   LEVELS,
   LEVEL_NAMES,
@@ -522,6 +562,7 @@ module.exports = {
   RANK_ASIL,
   REVIEW_POLICY,
   SEVERITY,
+  RULES_CATALOGUE,
   levelFromLabels,
   asilFromLabels,
   maxAsil,

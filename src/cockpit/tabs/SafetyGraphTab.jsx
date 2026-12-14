@@ -18,6 +18,7 @@ export default function SafetyGraphTab({ explorer }) {
   const [selectedId, setSelectedId] = useState(null);
   const [asilFilter, setAsilFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [stageFilter, setStageFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [goalFilter, setGoalFilter] = useState('all');
   const [searchKey, setSearchKey] = useState('');
@@ -47,11 +48,12 @@ export default function SafetyGraphTab({ explorer }) {
       if (goalScopeIds && !goalScopeIds.has(n.id)) return false;
       if (asilFilter !== 'all' && n.asil !== asilFilter) return false;
       if (typeFilter !== 'all' && n.nodeType !== typeFilter) return false;
+      if (stageFilter !== 'all' && n.lifecycleStage !== stageFilter) return false;
       if (statusFilter !== 'all' && n.statusCategory !== statusFilter) return false;
       if (searchKey.trim() && !`${n.key} ${n.summary}`.toLowerCase().includes(searchKey.trim().toLowerCase())) return false;
       return true;
     });
-  }, [nodes, goalScopeIds, asilFilter, typeFilter, statusFilter, searchKey]);
+  }, [nodes, goalScopeIds, asilFilter, typeFilter, stageFilter, statusFilter, searchKey]);
 
   const visibleSet = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
   const visibleEdges = useMemo(() => edges.filter((e) => visibleSet.has(e.source) && visibleSet.has(e.target)), [edges, visibleSet]);
@@ -116,6 +118,14 @@ export default function SafetyGraphTab({ explorer }) {
             <option value="test_case">Test Cases</option>
             <option value="verification_result">Verification Results</option>
             <option value="safety_case_claim">Safety Case Claims</option>
+          </select>
+          <select className="st-select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
+            <option value="all">All stages</option>
+            <option value="Concept">Concept</option>
+            <option value="System">System</option>
+            <option value="Software">Software</option>
+            <option value="Verification">Verification</option>
+            <option value="Safety Case">Safety Case</option>
           </select>
           <select className="st-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">All statuses</option>

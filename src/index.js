@@ -153,6 +153,84 @@ resolver.define(
   ),
 );
 
+resolver.define(
+  'investigateFinding',
+  wrap(async ({ payload, context }) =>
+    workspace.investigateFinding({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+      cloudId: context.cloudId,
+    }),
+  ),
+);
+
+resolver.define(
+  'submitInvestigationFeedback',
+  wrap(async ({ payload, context }) =>
+    workspace.submitInvestigationFeedback({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+      actionType: payload.actionType,
+      optionId: payload.optionId,
+      proposalText: payload.proposalText,
+      additionalEvidence: payload.additionalEvidence,
+    }),
+  ),
+);
+
+resolver.define(
+  'previewQuickFixAction',
+  wrap(async ({ payload, context }) =>
+    workspace.previewQuickFixAction({
+      projectKey: context.extension.project.key,
+      actionType: payload.actionType,
+      issueKey: payload.issueKey,
+      targetKey: payload.targetKey,
+      ruleId: payload.ruleId,
+      summary: payload.summary,
+      rationale: payload.rationale,
+    }),
+  ),
+);
+
+resolver.define(
+  'executeQuickFixAction',
+  wrap(async ({ payload, context }) =>
+    workspace.executeQuickFixAction({
+      projectKey: context.extension.project.key,
+      actionType: payload.actionType,
+      issueKey: payload.issueKey,
+      targetKey: payload.targetKey,
+      ruleId: payload.ruleId,
+      summary: payload.summary,
+      rationale: payload.rationale,
+    }),
+  ),
+);
+
+resolver.define(
+  'generateWorkflowProposal',
+  wrap(async ({ payload, context }) =>
+    workspace.generateWorkflowProposal({
+      projectKey: context.extension.project.key,
+      issueKey: payload.issueKey,
+      ruleId: payload.ruleId,
+    }),
+  ),
+);
+
+resolver.define(
+  'approveWorkflowPlan',
+  wrap(async ({ payload, context }) =>
+    workspace.approveWorkflowPlan({
+      projectKey: context.extension.project.key,
+      plan: payload.plan,
+    }),
+  ),
+);
+
 export const resolverHandler = resolver.getDefinitions();
 
 /* -------------------------------------------------------------------------- */

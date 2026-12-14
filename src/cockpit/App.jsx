@@ -2,26 +2,30 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { callBackend } from './bridge';
 import OverviewTab from './tabs/OverviewTab';
 import SafetyGraphTab from './tabs/SafetyGraphTab';
-import ChangeImpactTab from './tabs/ChangeImpactTab';
-import EvidenceTab from './tabs/EvidenceTab';
+import FindingsTab from './tabs/FindingsTab';
+import WorkflowsTab from './tabs/WorkflowsTab';
 import SafetyCaseTab from './tabs/SafetyCaseTab';
-import DigitalTwinTab from './tabs/DigitalTwinTab';
+import BaselinesTab from './tabs/BaselinesTab';
 import AiAssessorTab from './tabs/AiAssessorTab';
+import RulesTab from './tabs/RulesTab';
 
 const TABS = [
   ['overview', 'Overview'],
-  ['safety_graph', 'Safety Graph'],
-  ['change_impact', 'Change Impact'],
-  ['evidence', 'Evidence'],
+  ['traceability', 'Traceability'],
+  ['findings', 'Findings'],
+  ['workflows', 'Workflows'],
   ['safety_case', 'Safety Case'],
-  ['digital_twin', 'Digital Twin'],
+  ['baselines', 'Baselines'],
   ['ai_assessor', 'AI Assessor'],
+  ['rules', 'Rules'],
 ];
 
 export default function App() {
   const [tab, setTab] = useState('overview');
   const [fixVersion, setFixVersion] = useState('');
   const [state, setState] = useState({ loading: true, res: null });
+  const [findingSelection, setFindingSelection] = useState(null);
+  const [workflowTarget, setWorkflowTarget] = useState(null);
 
   const load = useCallback(async (version = fixVersion) => {
     setState((s) => ({ ...s, loading: true }));
@@ -94,12 +98,23 @@ export default function App() {
             onRefresh={load}
           />
         )}
-        {tab === 'safety_graph' && <SafetyGraphTab explorer={bundle.explorer} />}
-        {tab === 'change_impact' && <ChangeImpactTab explorer={bundle.explorer} onRefresh={() => load(fixVersion)} />}
-        {tab === 'evidence' && (
-          <EvidenceTab
-            freshness={bundle.freshness}
-            integrationStatus={bundle.integrationStatus}
+        {tab === 'traceability' && <SafetyGraphTab explorer={bundle.explorer} />}
+        {tab === 'findings' && (
+          <FindingsTab
+            readiness={bundle.readiness}
+            initialSelection={findingSelection}
+            onRefresh={() => load(fixVersion)}
+            onBuildWorkflow={(finding) => {
+              setWorkflowTarget({ key: finding.key, ruleId: finding.ruleId });
+              setTab('workflows');
+            }}
+          />
+        )}
+        {tab === 'workflows' && (
+          <WorkflowsTab
+            readiness={bundle.readiness}
+            activeWorkflows={bundle.activeWorkflows}
+            initialTarget={workflowTarget}
             onRefresh={() => load(fixVersion)}
           />
         )}
@@ -110,8 +125,12 @@ export default function App() {
             onRefresh={() => load(fixVersion)}
           />
         )}
-        {tab === 'digital_twin' && (
-          <DigitalTwinTab
+        {tab === 'baselines' && (
+          <BaselinesTab
+            freshness={bundle.freshness}
+            integrationStatus={bundle.integrationStatus}
+            impactHistory={bundle.impactHistory}
+            actionLog={bundle.actionLog}
             savedScenarios={bundle.twinScenarios}
             onRefresh={() => load(fixVersion)}
           />
@@ -123,6 +142,7 @@ export default function App() {
             onNavigate={setTab}
           />
         )}
+        {tab === 'rules' && <RulesTab rulesCatalogue={bundle.rulesCatalogue} />}
       </main>
     </div>
   );

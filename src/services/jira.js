@@ -1,8 +1,24 @@
 import api, { route } from '@forge/api';
 import { buildGraph } from '../domain/model';
 
-export const FIELDS = ['summary', 'status', 'labels', 'issuelinks', 'issuetype', 'assignee', 'fixVersions', 'updated'];
-export const ROLE_LABEL_LIST = ['fusa-hazard', 'fusa-safety-goal', 'fusa-fsr', 'fusa-tsr', 'fusa-impl', 'fusa-test'];
+export const FIELDS = [
+  'summary',
+  'status',
+  'labels',
+  'issuelinks',
+  'issuetype',
+  'assignee',
+  'fixVersions',
+  'updated',
+  'priority',
+  'duedate',
+  'timeoriginalestimate',
+  'timeestimate',
+  'timespent',
+  'description',
+  'created',
+];
+export const ROLE_LABEL_LIST = ['fusa-hazard', 'fusa-safety-goal', 'fusa-fsr', 'fusa-tsr', 'fusa-sys-req', 'fusa-sw-req', 'fusa-impl', 'fusa-test'];
 const MAX_ISSUES = 1000;
 const KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
 const PROJECT_RE = /^[A-Z][A-Z0-9_]+$/;
@@ -236,4 +252,48 @@ export async function transitionToCategory(key, categoryKey, { as = 'user' } = {
   });
   await readJson(r2, `Transitioning ${key}`);
   return true;
+}
+
+export async function getIssueChangelog(key, { as = 'user' } = {}) {
+  try {
+    const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}/changelog?maxResults=20`, {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await readJson(res, `Reading changelog for ${key}`);
+    return Array.isArray(data.values) ? data.values : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function getProjectAssignableUsers(projectKey, { as = 'user' } = {}) {
+  try {
+    const res = await requester(as).requestJira(
+      route`/rest/api/3/user/assignable/search?project=${projectKey}&maxResults=50`,
+      { headers: { Accept: 'application/json' } },
+    );
+    const data = await readJson(res, `Reading assignable users for ${projectKey}`);
+    return Array.isArray(data)
+      ? data.map((u) => ({ accountId: u.accountId, displayName: u.displayName, active: u.active !== false }))
+      : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function searchProjectWorkload(projectKey, { as = 'user' } = {}) {
+  try {
+    return await searchIssues(`project = ${jqlString(projectKey)} ORDER BY updated DESC`, { as, limit: 250 });
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function assignIssue(key, accountId, { as = 'user' } = {}) {
+  const res = await requester(as).requestJira(route`/rest/api/3/issue/${key}/assignee`, {
+    method: 'PUT',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accountId: accountId || null }),
+  });
+  return readJson(res, `Assigning ${key}`);
 }

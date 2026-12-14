@@ -1092,7 +1092,7 @@
             }
             return dispatcher.useContext(Context);
           }
-          function useState8(initialState) {
+          function useState10(initialState) {
             var dispatcher = resolveDispatcher();
             return dispatcher.useState(initialState);
           }
@@ -1104,7 +1104,7 @@
             var dispatcher = resolveDispatcher();
             return dispatcher.useRef(initialValue);
           }
-          function useEffect5(create, deps) {
+          function useEffect6(create, deps) {
             var dispatcher = resolveDispatcher();
             return dispatcher.useEffect(create, deps);
           }
@@ -1887,7 +1887,7 @@
           exports.useContext = useContext;
           exports.useDebugValue = useDebugValue;
           exports.useDeferredValue = useDeferredValue;
-          exports.useEffect = useEffect5;
+          exports.useEffect = useEffect6;
           exports.useId = useId;
           exports.useImperativeHandle = useImperativeHandle;
           exports.useInsertionEffect = useInsertionEffect;
@@ -1895,7 +1895,7 @@
           exports.useMemo = useMemo3;
           exports.useReducer = useReducer;
           exports.useRef = useRef;
-          exports.useState = useState8;
+          exports.useState = useState10;
           exports.useSyncExternalStore = useSyncExternalStore;
           exports.useTransition = useTransition;
           exports.version = ReactVersion;
@@ -2391,9 +2391,9 @@
           if (typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ !== "undefined" && typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart === "function") {
             __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(new Error());
           }
-          var React10 = require_react();
+          var React13 = require_react();
           var Scheduler = require_scheduler();
-          var ReactSharedInternals = React10.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
+          var ReactSharedInternals = React13.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
           var suppressWarning = false;
           function setSuppressWarning(newSuppressWarning) {
             {
@@ -2442,7 +2442,7 @@
           var HostPortal = 4;
           var HostComponent = 5;
           var HostText = 6;
-          var Fragment2 = 7;
+          var Fragment3 = 7;
           var Mode = 8;
           var ContextConsumer = 9;
           var ContextProvider = 10;
@@ -3599,7 +3599,7 @@
                 return "DehydratedFragment";
               case ForwardRef:
                 return getWrappedName$1(type, type.render, "ForwardRef");
-              case Fragment2:
+              case Fragment3:
                 return "Fragment";
               case HostComponent:
                 return type;
@@ -4000,7 +4000,7 @@
             {
               if (props.value == null) {
                 if (typeof props.children === "object" && props.children !== null) {
-                  React10.Children.forEach(props.children, function(child) {
+                  React13.Children.forEach(props.children, function(child) {
                     if (child == null) {
                       return;
                     }
@@ -12028,7 +12028,7 @@
               }
             }
             function updateFragment2(returnFiber, current2, fragment, lanes, key) {
-              if (current2 === null || current2.tag !== Fragment2) {
+              if (current2 === null || current2.tag !== Fragment3) {
                 var created = createFiberFromFragment(fragment, returnFiber.mode, lanes, key);
                 created.return = returnFiber;
                 return created;
@@ -12431,7 +12431,7 @@
                 if (child.key === key) {
                   var elementType = element.type;
                   if (elementType === REACT_FRAGMENT_TYPE) {
-                    if (child.tag === Fragment2) {
+                    if (child.tag === Fragment3) {
                       deleteRemainingChildren(returnFiber, child.sibling);
                       var existing = useFiber(child, element.props.children);
                       existing.return = returnFiber;
@@ -17907,7 +17907,7 @@
                 var _resolvedProps2 = workInProgress2.elementType === type ? _unresolvedProps2 : resolveDefaultProps(type, _unresolvedProps2);
                 return updateForwardRef(current2, workInProgress2, type, _resolvedProps2, renderLanes2);
               }
-              case Fragment2:
+              case Fragment3:
                 return updateFragment(current2, workInProgress2, renderLanes2);
               case Mode:
                 return updateMode(current2, workInProgress2, renderLanes2);
@@ -18179,7 +18179,7 @@
               case SimpleMemoComponent:
               case FunctionComponent:
               case ForwardRef:
-              case Fragment2:
+              case Fragment3:
               case Mode:
               case Profiler:
               case ContextConsumer:
@@ -22440,7 +22440,7 @@
             return fiber;
           }
           function createFiberFromFragment(elements, mode, lanes, key) {
-            var fiber = createFiber(Fragment2, elements, key, mode);
+            var fiber = createFiber(Fragment3, elements, key, mode);
             fiber.lanes = lanes;
             return fiber;
           }
@@ -29692,7 +29692,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
       if (true) {
         (function() {
           "use strict";
-          var React10 = require_react();
+          var React13 = require_react();
           var REACT_ELEMENT_TYPE = Symbol.for("react.element");
           var REACT_PORTAL_TYPE = Symbol.for("react.portal");
           var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
@@ -29718,7 +29718,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             }
             return null;
           }
-          var ReactSharedInternals = React10.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
+          var ReactSharedInternals = React13.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
           function error(format) {
             {
               {
@@ -30568,11 +30568,11 @@ Please see https://iframe-resizer.com/upgrade for more details.
               return jsxWithValidation(type, props, key, false);
             }
           }
-          var jsx10 = jsxWithValidationDynamic;
-          var jsxs9 = jsxWithValidationStatic;
+          var jsx13 = jsxWithValidationDynamic;
+          var jsxs12 = jsxWithValidationStatic;
           exports.Fragment = REACT_FRAGMENT_TYPE;
-          exports.jsx = jsx10;
-          exports.jsxs = jsxs9;
+          exports.jsx = jsx13;
+          exports.jsxs = jsxs12;
         })();
       }
     }
@@ -30615,7 +30615,9 @@ Please see https://iframe-resizer.com/upgrade for more details.
         "fusa-hazard": LEVELS.HAZARD,
         "fusa-safety-goal": LEVELS.SAFETY_GOAL,
         "fusa-fsr": LEVELS.FSR,
+        "fusa-sys-req": LEVELS.FSR,
         "fusa-tsr": LEVELS.TSR,
+        "fusa-sw-req": LEVELS.TSR,
         "fusa-impl": LEVELS.IMPLEMENTATION,
         "fusa-test": LEVELS.VERIFICATION
       });
@@ -30623,7 +30625,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
       var RANK_ASIL = Object.freeze(["QM", "A", "B", "C", "D"]);
       var ASIL_WEIGHT = Object.freeze({ QM: 0.5, A: 1, B: 2, C: 3, D: 4 });
       var SEVERITY = Object.freeze({ BLOCKER: "blocker", MAJOR: "major", MINOR: "minor" });
-      var REVIEW_POLICY = Object.freeze({
+      var REVIEW_POLICY2 = Object.freeze({
         D: { reviewers: 2, independence: "Independent safety assessor from a different team + peer review", label: "Independent assessment" },
         C: { reviewers: 2, independence: "Reviewer from a different team + peer review", label: "Cross-team review" },
         B: { reviewers: 1, independence: "Peer review by someone other than the author", label: "Peer review" },
@@ -30660,6 +30662,18 @@ Please see https://iframe-resizer.com/upgrade for more details.
         if (!b) return a;
         return ASIL_RANK[a] >= ASIL_RANK[b] ? a : b;
       }
+      function extractAdfText(doc) {
+        if (!doc) return "";
+        if (typeof doc === "string") return doc;
+        const parts = [];
+        const walkAdf = (node) => {
+          if (!node) return;
+          if (typeof node.text === "string") parts.push(node.text);
+          if (Array.isArray(node.content)) node.content.forEach(walkAdf);
+        };
+        walkAdf(doc);
+        return parts.join(" ").replace(/\s+/g, " ").trim();
+      }
       function toNode(issue) {
         if (issue && issue.__node) return issue;
         const f = issue.fields || {};
@@ -30676,6 +30690,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             });
           }
         }
+        const subStage = labels.includes("fusa-sys-req") ? "System Requirement" : labels.includes("fusa-sw-req") ? "Software Requirement" : null;
         return {
           __node: true,
           id: issue.id ? String(issue.id) : void 0,
@@ -30690,9 +30705,16 @@ Please see https://iframe-resizer.com/upgrade for more details.
           fixVersions: (f.fixVersions || []).map((v) => v.name),
           explicitLevel: levelFromLabels(labels),
           explicitAsil: asilFromLabels(labels),
+          subStage,
           decomposed: labels.includes("asil-decomposed"),
           testFailed: labels.includes("test-failed"),
           updated: f.updated || null,
+          created: f.created || null,
+          priority: f.priority && f.priority.name || null,
+          duedate: f.duedate || null,
+          timeEstimateSeconds: typeof f.timeestimate === "number" ? f.timeestimate : null,
+          originalEstimateSeconds: typeof f.timeoriginalestimate === "number" ? f.timeoriginalestimate : null,
+          descriptionText: extractAdfText(f.description),
           links
         };
       }
@@ -30917,7 +30939,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
         }
         let highest = n.asil;
         for (const x of [...up, ...down]) if (x.level !== LEVELS.VERIFICATION) highest = maxAsil(highest, x.asil);
-        const policy = REVIEW_POLICY[highest || "QM"];
+        const policy = REVIEW_POLICY2[highest || "QM"];
         const goals = up.filter((a) => a.level === LEVELS.SAFETY_GOAL);
         const hazards = up.filter((a) => a.level === LEVELS.HAZARD);
         const tests = [...testSet.values()];
@@ -30989,14 +31011,27 @@ Please see https://iframe-resizer.com/upgrade for more details.
         const items = [graph.nodes.get(key), ...ancestors(graph, key), ...descendants(graph, key)];
         return items.filter((n) => n && n.updated && !Number.isNaN(Date.parse(n.updated)) && Date.parse(n.updated) > cutoff).map((n) => ({ key: n.key, summary: n.summary, updated: n.updated }));
       }
+      var RULES_CATALOGUE = Object.freeze([
+        { ruleId: "HAZ-001", severity: "blocker", clause: "ISO 26262-3 Cl. 6", title: "Hazard without Safety Goal", check: "Every fusa-hazard must link to at least one fusa-safety-goal." },
+        { ruleId: "SG-001", severity: "blocker", clause: "ISO 26262-3 Cl. 6.4.3", title: "Safety Goal missing ASIL", check: "Every fusa-safety-goal must carry an explicit asil-qm/a/b/c/d label." },
+        { ruleId: "SG-002", severity: "blocker", clause: "ISO 26262-4 Cl. 6", title: "Safety Goal without FSR", check: "Every fusa-safety-goal must refine into at least one fusa-fsr." },
+        { ruleId: "FSR-001", severity: "major", clause: "ISO 26262-4 Cl. 6", title: "FSR without TSR or Implementation", check: "Every fusa-fsr must link downstream to a fusa-tsr or implementation." },
+        { ruleId: "TSR-001", severity: "major", clause: "ISO 26262-6 Cl. 6", title: "TSR without Implementation", check: "Every fusa-tsr must link downstream to an implementation item." },
+        { ruleId: "VER-001", severity: "blocker", clause: "ISO 26262-6 Cl. 9/10", title: "Requirement without Verification Test", check: "Every safety requirement must link to at least one fusa-test." },
+        { ruleId: "VER-002", severity: "blocker", clause: "ISO 26262-6 Cl. 10", title: "Verification Test Failed", check: "A linked fusa-test carrying test-failed blocks release readiness." },
+        { ruleId: "ASIL-001", severity: "blocker", clause: "ISO 26262-9 Cl. 5", title: "Unexplained ASIL Downgrade", check: "Child ASIL lower than parent ASIL without asil-decomposed." },
+        { ruleId: "ASIL-002", severity: "major", clause: "ISO 26262-9 Cl. 5.4", title: "Incomplete ASIL Decomposition", check: "asil-decomposed requires >= 2 redundant child branches." },
+        { ruleId: "IMPL-001", severity: "minor", clause: "ISO 26262-8 Cl. 6", title: "Untraced Implementation", check: "Implementation item linked to safety scope without upstream TSR/FSR." }
+      ]);
       module.exports = {
         LEVELS,
         LEVEL_NAMES,
         LEVEL_SHORT,
         ASIL_RANK,
         RANK_ASIL,
-        REVIEW_POLICY,
+        REVIEW_POLICY: REVIEW_POLICY2,
         SEVERITY,
+        RULES_CATALOGUE,
         levelFromLabels,
         asilFromLabels,
         maxAsil,
@@ -31047,6 +31082,16 @@ Please see https://iframe-resizer.com/upgrade for more details.
         [NODE_TYPES.VERIFICATION_RESULT]: 6,
         [NODE_TYPES.SAFETY_CASE_CLAIM]: 7
       };
+      var TYPE_TO_STAGE = {
+        [NODE_TYPES.HAZARD]: "Concept",
+        [NODE_TYPES.SAFETY_GOAL]: "Concept",
+        [NODE_TYPES.FSR]: "System",
+        [NODE_TYPES.TSR]: "Software",
+        [NODE_TYPES.IMPLEMENTATION]: "Software",
+        [NODE_TYPES.TEST_CASE]: "Verification",
+        [NODE_TYPES.VERIFICATION_RESULT]: "Verification",
+        [NODE_TYPES.SAFETY_CASE_CLAIM]: "Safety Case"
+      };
       var MISSING_CHILD_SPEC = {
         "HAZ-001": { targetType: NODE_TYPES.SAFETY_GOAL, label: "Missing Safety Goal" },
         "SG-002": { targetType: NODE_TYPES.FSR, label: "Missing FSR" },
@@ -31081,6 +31126,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             key: n.key,
             summary: n.summary,
             nodeType,
+            lifecycleStage: TYPE_TO_STAGE[nodeType] || "Software",
             levelName: LEVEL_NAMES[n.level] || "Implementation",
             asil: n.asil || "n/a",
             status: n.status || "Unknown",
@@ -31108,6 +31154,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             jiraKey: n.key,
             summary: `Verification ${result}: ${n.summary}`,
             nodeType: NODE_TYPES.VERIFICATION_RESULT,
+            lifecycleStage: "Verification",
             levelName: "Verification Result",
             asil: n.asil || "n/a",
             status: result,
@@ -31129,6 +31176,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             key: c.id,
             summary: c.title || c.description || c.id,
             nodeType: NODE_TYPES.SAFETY_CASE_CLAIM,
+            lifecycleStage: "Safety Case",
             levelName: "Safety Case Claim",
             asil: c.asil || "n/a",
             status: c.dynamicStatus || "CURRENT",
@@ -31154,6 +31202,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
             key: g.ruleId,
             summary: `${spec.label} (${g.key})`,
             nodeType: spec.targetType,
+            lifecycleStage: TYPE_TO_STAGE[spec.targetType] || "Software",
             levelName: spec.label,
             asil: g.asil || "n/a",
             status: "MISSING",
@@ -31231,166 +31280,6 @@ Please see https://iframe-resizer.com/upgrade for more details.
         NODE_TYPES,
         buildExplorerGraph,
         getUpstreamDownstream: getUpstreamDownstream2
-      };
-    }
-  });
-
-  // src/domain/changeImpact.js
-  var require_changeImpact = __commonJS({
-    "src/domain/changeImpact.js"(exports, module) {
-      "use strict";
-      var { analyzeImpact, LEVEL_NAMES } = require_model();
-      var IMPACT_CATEGORIES = {
-        DIRECT: "DIRECT",
-        INDIRECT: "INDIRECT",
-        POTENTIAL_REVIEW: "POTENTIAL_REVIEW",
-        NO_DEMONSTRATED_IMPACT: "NO_DEMONSTRATED_IMPACT"
-      };
-      function buildLiveChangeImpact(graph, issueKey, evidenceItems = [], gsnDoc = null) {
-        const impact = analyzeImpact(graph, issueKey);
-        if (!impact.inSafetyScope) {
-          return {
-            issueKey,
-            inSafetyScope: false,
-            message: impact.message,
-            affectedItems: [],
-            affectedEvidence: [],
-            affectedClaims: [],
-            verificationRecommendations: [],
-            recommendedActions: [],
-            counts: { direct: 0, indirect: 0, potentialReview: 0, noDemonstratedImpact: graph.nodes.size }
-          };
-        }
-        const directKeys = /* @__PURE__ */ new Set([issueKey]);
-        for (const p of graph.parents.get(issueKey) || []) directKeys.add(p);
-        for (const c of graph.children.get(issueKey) || []) directKeys.add(c);
-        const threadKeys = /* @__PURE__ */ new Set([
-          issueKey,
-          ...impact.upstream.map((u) => u.key),
-          ...impact.downstream.map((d) => d.key)
-        ]);
-        const siblingKeys = new Set(impact.affectedSiblings.map((s) => s.key));
-        const affectedItems = [];
-        for (const n of graph.nodes.values()) {
-          let category = IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT;
-          let reason = "No dependency path to the changed item.";
-          if (directKeys.has(n.key)) {
-            category = IMPACT_CATEGORIES.DIRECT;
-            reason = n.key === issueKey ? "Changed engineering item." : "Direct 1-hop dependency.";
-          } else if (threadKeys.has(n.key)) {
-            category = IMPACT_CATEGORIES.INDIRECT;
-            reason = "Transitive dependency in the same safety thread.";
-          } else if (siblingKeys.has(n.key)) {
-            category = IMPACT_CATEGORIES.POTENTIAL_REVIEW;
-            reason = "Sibling implementation sharing a safety requirement; review interface impact.";
-          }
-          affectedItems.push({
-            key: n.key,
-            summary: n.summary,
-            level: LEVEL_NAMES[n.level] || "Implementation",
-            asil: n.asil || "n/a",
-            status: n.status || "Unknown",
-            category,
-            reason
-          });
-        }
-        const rankOrder = {
-          [IMPACT_CATEGORIES.DIRECT]: 0,
-          [IMPACT_CATEGORIES.INDIRECT]: 1,
-          [IMPACT_CATEGORIES.POTENTIAL_REVIEW]: 2,
-          [IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT]: 3
-        };
-        affectedItems.sort((a, b) => rankOrder[a.category] - rankOrder[b.category] || a.key.localeCompare(b.key));
-        const impactedKeySet = new Set(
-          affectedItems.filter((i) => i.category !== IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT).map((i) => i.key)
-        );
-        const affectedEvidence = (evidenceItems || []).filter((ev) => {
-          const refs = [ev.testKey, ...ev.requirementKeys || [], ...ev.implementationKeys || []].filter(Boolean);
-          return refs.some((k) => impactedKeySet.has(k));
-        }).map((ev) => ({
-          id: ev.id,
-          testKey: ev.testKey,
-          summary: ev.summary,
-          freshnessStatus: ev.freshnessStatus,
-          impactNote: directKeys.has(ev.testKey) || (ev.implementationKeys || []).some((k) => directKeys.has(k)) ? "Direct dependency changed \u2014 verify test scope and re-run if behaviour changed." : "Indirect dependency changed \u2014 review relevance before invalidating."
-        }));
-        const affectedClaims = (gsnDoc && gsnDoc.nodes || []).filter((c) => (c.jiraKeys || []).some((k) => impactedKeySet.has(k))).map((c) => ({
-          id: c.id,
-          type: c.type,
-          title: c.title,
-          jiraKeys: c.jiraKeys || [],
-          status: c.dynamicStatus || "CURRENT"
-        }));
-        const verificationRecommendations = impact.reverification.map((t) => ({
-          key: t.key,
-          summary: t.summary,
-          result: t.result,
-          recommendation: t.result === "FAILED" ? "Mandatory fix & re-run (test currently FAILED)." : directKeys.has(t.key) ? "Re-run recommended (directly linked to changed item)." : "Review test scope; re-run if interface or timing changed."
-        }));
-        const recommendedActions = [
-          {
-            actionType: "CREATE_FOLLOWUP",
-            label: "Create Jira follow-up task",
-            description: `Track engineering follow-up for ${issueKey} (${impact.highestAsil}).`
-          },
-          ...verificationRecommendations.length ? [
-            {
-              actionType: "REQUEST_TEST_RERUN",
-              label: "Request test re-run",
-              description: `Request re-verification for ${verificationRecommendations.map((v) => v.key).join(", ")}.`
-            }
-          ] : [],
-          {
-            actionType: "FLAG_EVIDENCE",
-            label: "Flag evidence for review",
-            description: `Mark linked evidence for ${issueKey} as requiring reassessment.`
-          }
-        ];
-        return {
-          issueKey,
-          inSafetyScope: true,
-          impact,
-          affectedItems,
-          affectedEvidence,
-          affectedClaims,
-          verificationRecommendations,
-          recommendedActions,
-          counts: {
-            direct: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.DIRECT).length,
-            indirect: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.INDIRECT).length,
-            potentialReview: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.POTENTIAL_REVIEW).length,
-            noDemonstratedImpact: affectedItems.filter((i) => i.category === IMPACT_CATEGORIES.NO_DEMONSTRATED_IMPACT).length
-          }
-        };
-      }
-      function formatImpactMarkdown2(data) {
-        if (!data || !data.inSafetyScope) return `# Change Impact Assessment \u2014 ${data && data.issueKey}
-
-Not in safety scope.`;
-        const { impact } = data;
-        return [
-          `# SafetyThread Change Impact Assessment \u2014 ${data.issueKey}`,
-          "",
-          `- **Summary:** ${impact.summary}`,
-          `- **Lifecycle Level:** ${impact.level}`,
-          `- **Highest ASIL:** ${impact.highestAsil} (Risk: ${impact.riskLevel})`,
-          `- **Blast Radius:** ${impact.blastRadius} items`,
-          `- **Required Review:** ${impact.review.independence}`,
-          "",
-          "## Impact Classification",
-          `- Direct: ${data.counts.direct}`,
-          `- Indirect: ${data.counts.indirect}`,
-          `- Potential (Review): ${data.counts.potentialReview}`,
-          `- No Demonstrated Impact: ${data.counts.noDemonstratedImpact}`,
-          "",
-          "## Verification Recommendations",
-          ...data.verificationRecommendations.length ? data.verificationRecommendations.map((v) => `- **${v.key}** (${v.result}): ${v.recommendation}`) : ["- No verification tests linked."]
-        ].join("\n");
-      }
-      module.exports = {
-        IMPACT_CATEGORIES,
-        buildLiveChangeImpact,
-        formatImpactMarkdown: formatImpactMarkdown2
       };
     }
   });
@@ -31542,9 +31431,26 @@ Not in safety scope.`;
               }
             }
           }
-          return { ...n, dynamicStatus, dynamicReasons: reasons };
+          let livingEvidenceState = "AVAILABLE";
+          if (dynamicStatus === "EVIDENCE_FAILED" || dynamicStatus === "TRACEABILITY_LOST") {
+            livingEvidenceState = (n.evidenceIds || []).length === 0 && (n.jiraKeys || []).length === 0 ? "MISSING" : "POTENTIALLY_INVALIDATED";
+          } else if (dynamicStatus === "REASSESSMENT_REQUIRED") {
+            livingEvidenceState = "OUTDATED";
+          } else if ((n.evidenceIds || []).length === 0 && n.type === GSN_TYPES2.SOLUTION) {
+            livingEvidenceState = "MISSING";
+          }
+          return {
+            ...n,
+            dynamicStatus,
+            livingEvidenceState,
+            dynamicReasons: reasons
+          };
         });
-        return { ...gsnDoc, nodes: evaluatedNodes };
+        return {
+          ...gsnDoc,
+          sufficiencyNote: "A Jira relationship alone does not prove evidence sufficiency; independent review and current verification results are required.",
+          nodes: evaluatedNodes
+        };
       }
       function generateGsnProposals(gsnDoc, graph, freshnessReport) {
         const proposals = [];
@@ -31785,12 +31691,12 @@ Not in safety scope.`;
   });
 
   // src/cockpit/main.jsx
-  var import_react9 = __toESM(require_react());
+  var import_react12 = __toESM(require_react());
   var import_client = __toESM(require_client());
-  var import_bridge10 = __toESM(require_out3());
+  var import_bridge11 = __toESM(require_out3());
 
   // src/cockpit/App.jsx
-  var import_react8 = __toESM(require_react());
+  var import_react11 = __toESM(require_react());
 
   // src/cockpit/bridge.js
   var import_bridge = __toESM(require_out3());
@@ -32116,6 +32022,7 @@ Not in safety scope.`;
     const [selectedId, setSelectedId] = (0, import_react2.useState)(null);
     const [asilFilter, setAsilFilter] = (0, import_react2.useState)("all");
     const [typeFilter, setTypeFilter] = (0, import_react2.useState)("all");
+    const [stageFilter, setStageFilter] = (0, import_react2.useState)("all");
     const [statusFilter, setStatusFilter] = (0, import_react2.useState)("all");
     const [goalFilter, setGoalFilter] = (0, import_react2.useState)("all");
     const [searchKey, setSearchKey] = (0, import_react2.useState)("");
@@ -32141,11 +32048,12 @@ Not in safety scope.`;
         if (goalScopeIds && !goalScopeIds.has(n.id)) return false;
         if (asilFilter !== "all" && n.asil !== asilFilter) return false;
         if (typeFilter !== "all" && n.nodeType !== typeFilter) return false;
+        if (stageFilter !== "all" && n.lifecycleStage !== stageFilter) return false;
         if (statusFilter !== "all" && n.statusCategory !== statusFilter) return false;
         if (searchKey.trim() && !`${n.key} ${n.summary}`.toLowerCase().includes(searchKey.trim().toLowerCase())) return false;
         return true;
       });
-    }, [nodes, goalScopeIds, asilFilter, typeFilter, statusFilter, searchKey]);
+    }, [nodes, goalScopeIds, asilFilter, typeFilter, stageFilter, statusFilter, searchKey]);
     const visibleSet = (0, import_react2.useMemo)(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
     const visibleEdges = (0, import_react2.useMemo)(() => edges.filter((e) => visibleSet.has(e.source) && visibleSet.has(e.target)), [edges, visibleSet]);
     const highlight = (0, import_react2.useMemo)(() => {
@@ -32197,6 +32105,14 @@ Not in safety scope.`;
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "test_case", children: "Test Cases" }),
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "verification_result", children: "Verification Results" }),
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "safety_case_claim", children: "Safety Case Claims" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { className: "st-select", value: stageFilter, onChange: (e) => setStageFilter(e.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "all", children: "All stages" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "Concept", children: "Concept" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "System", children: "System" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "Software", children: "Software" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "Verification", children: "Verification" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "Safety Case", children: "Safety Case" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("select", { className: "st-select", value: statusFilter, onChange: (e) => setStatusFilter(e.target.value), children: [
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: "all", children: "All statuses" }),
@@ -32360,301 +32276,577 @@ Not in safety scope.`;
     ] });
   }
 
-  // src/cockpit/tabs/ChangeImpactTab.jsx
+  // src/cockpit/tabs/FindingsTab.jsx
   var import_react3 = __toESM(require_react());
-  var import_changeImpact = __toESM(require_changeImpact());
   var import_jsx_runtime3 = __toESM(require_jsx_runtime());
-  var CAT_BADGE = {
-    DIRECT: "err",
-    INDIRECT: "warn",
-    POTENTIAL_REVIEW: "info",
-    NO_DEMONSTRATED_IMPACT: ""
-  };
-  function ChangeImpactTab({ explorer, onRefresh }) {
-    const jiraNodes = (explorer && explorer.nodes ? explorer.nodes : []).filter((n) => !n.isVirtual);
-    const [selectedKey, setSelectedKey] = (0, import_react3.useState)("");
-    const [data, setData] = (0, import_react3.useState)(null);
+  function FindingsTab({ readiness, initialSelection, onRefresh, onBuildWorkflow }) {
+    const gaps = readiness && readiness.gaps || [];
+    const [sevFilter, setSevFilter] = (0, import_react3.useState)("all");
+    const [search, setSearch] = (0, import_react3.useState)("");
+    const [selected, setSelected] = (0, import_react3.useState)(initialSelection || (gaps[0] ? { key: gaps[0].key, ruleId: gaps[0].ruleId } : null));
+    const [invData, setInvData] = (0, import_react3.useState)(null);
     const [loading, setLoading] = (0, import_react3.useState)(false);
-    const [pendingAction, setPendingAction] = (0, import_react3.useState)(null);
-    const [rationale, setRationale] = (0, import_react3.useState)("");
     const [msg, setMsg] = (0, import_react3.useState)(null);
-    const [exportMd, setExportMd] = (0, import_react3.useState)(null);
+    const [feedbackAction, setFeedbackAction] = (0, import_react3.useState)("PROPOSE_ALTERNATIVE");
+    const [proposalText, setProposalText] = (0, import_react3.useState)("");
+    const [additionalEvidence, setAdditionalEvidence] = (0, import_react3.useState)("");
+    const [preview, setPreview] = (0, import_react3.useState)(null);
+    const [busyFix, setBusyFix] = (0, import_react3.useState)(false);
     (0, import_react3.useEffect)(() => {
-      if (!selectedKey && jiraNodes.length) setSelectedKey(jiraNodes[0].key);
-    }, [jiraNodes, selectedKey]);
-    const loadImpact = async (key) => {
-      if (!key) return;
+      if (initialSelection && initialSelection.key) {
+        setSelected(initialSelection);
+      }
+    }, [initialSelection]);
+    const loadInvestigation = async (sel) => {
+      if (!sel || !sel.key) return;
       setLoading(true);
       setMsg(null);
-      const res = await callBackend("getLiveImpactData", { issueKey: key });
+      setPreview(null);
+      const res = await callBackend("investigateFinding", { issueKey: sel.key, ruleId: sel.ruleId });
       setLoading(false);
-      if (res.ok) setData(res.data);
+      if (res.ok) setInvData(res.data);
       else setMsg({ type: "err", text: res.error });
     };
     (0, import_react3.useEffect)(() => {
-      if (selectedKey) loadImpact(selectedKey);
-    }, [selectedKey]);
-    const confirmAction = async () => {
-      if (!pendingAction) return;
-      const res = await callBackend("executeImpactAction", {
-        issueKey: pendingAction.targetKey || selectedKey,
-        actionType: pendingAction.actionType,
-        summary: pendingAction.summary,
-        rationale: rationale || pendingAction.description
+      if (selected && selected.key) loadInvestigation(selected);
+    }, [selected?.key, selected?.ruleId]);
+    const submitFeedback = async () => {
+      if (!selected) return;
+      const res = await callBackend("submitInvestigationFeedback", {
+        issueKey: selected.key,
+        ruleId: selected.ruleId,
+        actionType: feedbackAction,
+        proposalText,
+        additionalEvidence
       });
-      setPendingAction(null);
-      setRationale("");
       if (res.ok) {
-        setMsg({ type: "ok", text: res.data.message });
-        loadImpact(selectedKey);
+        setMsg({ type: "ok", text: `Recorded ${feedbackAction} and reassessed against ISO 26262 constraints.` });
+        setProposalText("");
+        setAdditionalEvidence("");
+        setInvData((prev) => prev ? { ...prev, history: res.data.history } : prev);
+      } else {
+        setMsg({ type: "err", text: res.error });
+      }
+    };
+    const requestPreview = async (actionType) => {
+      if (!selected) return;
+      const res = await callBackend("previewQuickFixAction", {
+        actionType,
+        issueKey: selected.key,
+        ruleId: selected.ruleId
+      });
+      if (res.ok) setPreview(res.data);
+      else setMsg({ type: "err", text: res.error });
+    };
+    const executePreviewedFix = async () => {
+      if (!preview || !selected) return;
+      setBusyFix(true);
+      const res = await callBackend("executeQuickFixAction", {
+        actionType: preview.actionType,
+        issueKey: selected.key,
+        ruleId: selected.ruleId
+      });
+      setBusyFix(false);
+      if (res.ok) {
+        setMsg({ type: "ok", text: res.data.message || res.data.action || "Quick fix executed." });
+        setPreview(null);
         if (onRefresh) onRefresh();
       } else {
         setMsg({ type: "err", text: res.error });
       }
     };
+    const filteredGaps = gaps.filter((g) => {
+      if (sevFilter !== "all" && g.severity !== sevFilter) return false;
+      if (search.trim() && !`${g.key} ${g.ruleId} ${g.message}`.toLowerCase().includes(search.trim().toLowerCase())) return false;
+      return true;
+    });
+    const inv = invData && invData.investigation;
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel st-between", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-muted", children: "Changed Jira Issue:" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("select", { className: "st-select", value: selectedKey, onChange: (e) => setSelectedKey(e.target.value), children: jiraNodes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("option", { value: n.key, children: [
-            n.key,
-            " \u2014 ",
-            n.summary.slice(0, 50)
-          ] }, n.key)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => loadImpact(selectedKey), disabled: loading || !selectedKey, children: loading ? "Analysing\u2026" : "Re-analyse" })
-        ] }),
-        data && data.inSafetyScope && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: () => setExportMd((0, import_changeImpact.formatImpactMarkdown)(data)), children: "Export Impact Assessment" })
-      ] }),
       msg && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: msg.text }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
       ] }),
-      pendingAction && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", style: { borderColor: "var(--warn)" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
-          "Confirm Jira / Evidence Action: ",
-          pendingAction.label
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-muted", style: { margin: "0 0 8px" }, children: pendingAction.description }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "st-input", style: { width: "100%", marginBottom: 8 }, placeholder: "Engineering rationale (optional)\u2026", value: rationale, onChange: (e) => setRationale(e.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: confirmAction, children: "Approve & Execute" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => setPendingAction(null), children: "Cancel" })
-        ] })
-      ] }),
-      data && data.inSafetyScope && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-grid-4", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-label", children: "Direct Impact" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-val", style: { color: "var(--err)" }, children: data.counts.direct })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-split", style: { gridTemplateColumns: "340px 1fr" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", style: { maxHeight: 760, overflowY: "auto" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", style: { marginBottom: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h3", { style: { margin: 0, fontSize: 13 }, children: [
+              "Findings (",
+              filteredGaps.length,
+              ")"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "st-select", value: sevFilter, onChange: (e) => setSevFilter(e.target.value), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "all", children: "All" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "blocker", children: "Blocker" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "major", children: "Major" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "minor", children: "Minor" })
+            ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-label", children: "Indirect Impact" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-val", style: { color: "var(--warn)" }, children: data.counts.indirect })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-label", children: "Potential (Review)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-val", style: { color: "var(--accent)" }, children: data.counts.potentialReview })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-label", children: "No Demonstrated Impact" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-stat-val", children: data.counts.noDemonstratedImpact })
-          ] })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            "input",
+            {
+              className: "st-input",
+              style: { width: "100%", marginBottom: 10 },
+              placeholder: "Filter by key or rule\u2026",
+              value: search,
+              onChange: (e) => setSearch(e.target.value)
+            }
+          ),
+          filteredGaps.map((g, idx) => {
+            const isSel = selected && selected.key === g.key && selected.ruleId === g.ruleId;
+            return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "div",
+              {
+                className: "st-stat",
+                style: {
+                  marginBottom: 8,
+                  cursor: "pointer",
+                  borderColor: isSel ? "var(--accent)" : "var(--border)"
+                },
+                onClick: () => setSelected({ key: g.key, ruleId: g.ruleId }),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `st-badge ${g.severity === "blocker" ? "err" : g.severity === "major" ? "warn" : "info"}`, children: g.ruleId }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-mono", style: { fontSize: 12 }, children: [
+                      g.key,
+                      " \xB7 ASIL ",
+                      g.asil || "?"
+                    ] })
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: { fontSize: 12, marginTop: 4 }, children: g.message })
+                ]
+              },
+              `${g.key}-${g.ruleId}-${idx}`
+            );
+          }),
+          filteredGaps.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-muted", children: "No findings match the current filter." })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Recommended Engineering Actions (Approval Required)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-row", children: (data.recommendedActions || []).map((a) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => setPendingAction(a), children: a.label }, a.actionType)) })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Affected Items" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "st-table", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Category" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Issue" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Level" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "ASIL" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Reason" })
-            ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: data.affectedItems.filter((i) => i.category !== "NO_DEMONSTRATED_IMPACT").map((i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `st-badge ${CAT_BADGE[i.category]}`, children: i.category }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-link", onClick: () => openJiraIssue(i.key), children: i.key }),
-                " ",
-                i.summary
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+          loading && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-panel", children: "Running multi-step safety investigation\u2026" }),
+          !loading && inv && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-panel", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", style: { marginBottom: 4 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `st-badge ${inv.severityAndUrgency.severity === "blocker" ? "err" : "warn"}`, children: inv.finding.ruleId }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-link", onClick: () => openJiraIssue(inv.finding.key), children: inv.finding.key }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-badge info", children: [
+                    "ASIL ",
+                    inv.severityAndUrgency.asil
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "st-badge", children: [
+                    inv.confidenceAndUncertainty.level,
+                    " CONFIDENCE"
+                  ] })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { style: { margin: "4px 0", fontSize: 16 }, children: inv.problemSummary }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "st-muted", style: { margin: 0, fontSize: 12 }, children: [
+                  inv.severityAndUrgency.urgency,
+                  " \u2014 ",
+                  inv.severityAndUrgency.rationale
+                ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: i.level }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "st-mono", children: i.asil }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "st-muted", children: i.reason })
-            ] }, i.key)) })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-grid-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Verification Recommendations" }),
-            data.verificationRecommendations.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-muted", children: "No verification tests linked." }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "st-table", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Test" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Result" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Recommendation" })
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: () => onBuildWorkflow && onBuildWorkflow(inv.finding), children: "Build Remediation Workflow" }) })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-grid-2", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Root Cause & Evidence Basis" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { style: { margin: "0 0 8px", fontSize: 13 }, children: inv.rootCause.summary }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { fontSize: 12 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Facts:" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { style: { margin: "4px 0 8px", paddingLeft: 18 }, children: inv.rootCause.facts.map((f, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: f }, i)) }),
+                  inv.rootCause.inferences.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Inferences:" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { style: { margin: "4px 0 8px", paddingLeft: 18 }, children: inv.rootCause.inferences.map((f, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: f }, i)) })
+                  ] }),
+                  inv.rootCause.missingInformation.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Missing Information:" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { style: { margin: "4px 0 0", paddingLeft: 18, color: "var(--warn)" }, children: inv.rootCause.missingInformation.map((f, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: f }, i)) })
+                  ] })
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Affected Scope & Evidence Gaps" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { fontSize: 12 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { marginBottom: 6 }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Safety Goals:" }),
+                    " ",
+                    inv.affectedSafetyGoals.length ? inv.affectedSafetyGoals.map((g) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { className: "st-link", style: { marginRight: 8 }, onClick: () => openJiraIssue(g.key), children: [
+                      g.key,
+                      " (ASIL ",
+                      g.asil,
+                      ")"
+                    ] }, g.key)) : "None linked"
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { marginBottom: 6 }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Verification Tests:" }),
+                    " ",
+                    inv.affectedVerificationTests.length ? inv.affectedVerificationTests.map((t) => `${t.key} (${t.result})`).join(", ") : "None linked"
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { marginBottom: 6 }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Downstream Consequences:" }),
+                    " ",
+                    inv.downstreamConsequences
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Evidence Gaps:" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { style: { margin: "4px 0 0", paddingLeft: 18 }, children: inv.evidenceGaps.map((g, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: g }, i)) })
+                ] })
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Multiple Resolution Options" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-grid-2", children: inv.resolutionOptions.map((opt) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", style: { borderColor: opt.isPreferred ? "var(--accent)" : "var(--border)" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", style: { marginBottom: 4 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: opt.title }),
+                  opt.isPreferred && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-badge ok", children: "Preferred" })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { style: { margin: "0 0 6px", fontSize: 12 }, children: opt.description }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { fontSize: 12 }, className: "st-muted", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Effort:" }),
+                    " ",
+                    opt.expectedEffort
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Risks:" }),
+                    " ",
+                    opt.risks.join("; ")
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Required Verification:" }),
+                    " ",
+                    opt.requiredVerification
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Independent Review:" }),
+                    " ",
+                    opt.independentReviewRequired ? "Required" : "Peer review"
+                  ] })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-row", style: { marginTop: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: () => requestPreview(opt.quickFixActionType), children: "Preview Quick Fix" }) })
+              ] }, opt.id)) })
+            ] }),
+            preview && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", style: { borderColor: "var(--warn)" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", style: { marginBottom: 6 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h3", { style: { margin: 0, fontSize: 13 }, children: [
+                  "Pre-Execution Preview: ",
+                  preview.label
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `st-badge ${preview.riskTier === "SAFETY_SIGNIFICANT" ? "warn" : "info"}`, children: preview.riskTier })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { style: { margin: "0 0 6px", fontSize: 13 }, children: preview.whatWillChange }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { fontSize: 12 }, className: "st-muted", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Affected Jira Issues:" }),
+                  " ",
+                  preview.affectedIssues.join(", ")
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Assignee:" }),
+                  " ",
+                  preview.assignee
+                ] }),
+                preview.relationshipsToCreate.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Relationships:" }),
+                  " ",
+                  preview.relationshipsToCreate.join(", ")
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: { marginTop: 4, color: "var(--warn)" }, children: preview.complianceGuardrail })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-row", style: { marginTop: 10 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: executePreviewedFix, disabled: busyFix, children: busyFix ? "Executing\u2026" : "Approve & Execute in Jira" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => setPreview(null), children: "Cancel" })
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Engineer Feedback & Alternative Proposal" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-row", style: { marginBottom: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "st-select", value: feedbackAction, onChange: (e) => setFeedbackAction(e.target.value), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "PROPOSE_ALTERNATIVE", children: "Propose different solution" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "PROPOSE_WORKAROUND", children: "Propose temporary workaround" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "PROVIDE_EVIDENCE", children: "Provide additional technical evidence" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "REJECT_OPTION", children: "Explain why AI recommendation is unsuitable" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "ACCEPT_OPTION", children: "Accept preferred recommendation" })
               ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: data.verificationRecommendations.map((v) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-link", onClick: () => openJiraIssue(v.key), children: v.key }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `st-badge ${v.result === "PASSED" ? "ok" : v.result === "FAILED" ? "err" : "warn"}`, children: v.result }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: v.recommendation })
-              ] }, v.key)) })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Affected Evidence" }),
-            data.affectedEvidence.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "st-muted", children: "No evidence records impacted." }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "st-table", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Evidence" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Freshness" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { children: "Note" })
-              ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: data.affectedEvidence.map((ev) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "st-mono", children: ev.testKey || ev.id }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-badge warn", children: ev.freshnessStatus }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { className: "st-muted", children: ev.impactNote })
-              ] }, ev.id)) })
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                "textarea",
+                {
+                  className: "st-textarea",
+                  rows: 3,
+                  placeholder: "Describe your engineering proposal, workaround, or technical rationale\u2026",
+                  value: proposalText,
+                  onChange: (e) => setProposalText(e.target.value)
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                "input",
+                {
+                  className: "st-input",
+                  style: { width: "100%", marginTop: 8 },
+                  placeholder: "Optional evidence reference (e.g. HIL-RUN-42, PR #18, commit SHA)\u2026",
+                  value: additionalEvidence,
+                  onChange: (e) => setAdditionalEvidence(e.target.value)
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "st-row", style: { marginTop: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn st-btn-primary", onClick: submitFeedback, children: "Submit & Reassess" }) }),
+              (invData.history || []).length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { marginTop: 12 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { style: { fontSize: 12 }, children: "Auditable Decision & Feedback History" }),
+                (invData.history || []).map((h) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-stat", style: { marginTop: 6, fontSize: 12 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("strong", { children: [
+                      h.byName,
+                      " \xB7 ",
+                      h.actionType
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "st-muted", children: h.at.slice(0, 16).replace("T", " ") })
+                  ] }),
+                  h.proposalText && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: { marginTop: 4 }, children: h.proposalText }),
+                  h.reassessment && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-muted", style: { marginTop: 4 }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "Reassessment:" }),
+                    " ",
+                    h.reassessment.summary,
+                    " (Auto-approved: No)"
+                  ] })
+                ] }, h.id))
+              ] })
             ] })
           ] })
         ] })
-      ] }),
-      exportMd && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "st-between", style: { marginBottom: 8 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { style: { margin: 0, fontSize: 13 }, children: "Exported Impact Assessment (Markdown)" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { className: "st-btn", onClick: () => setExportMd(null), children: "Close" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("textarea", { className: "st-textarea", rows: 10, readOnly: true, value: exportMd })
       ] })
     ] });
   }
 
-  // src/cockpit/tabs/EvidenceTab.jsx
+  // src/cockpit/tabs/WorkflowsTab.jsx
   var import_react4 = __toESM(require_react());
   var import_jsx_runtime4 = __toESM(require_jsx_runtime());
-  var STATUS_CLASS = {
-    CURRENT: "ok",
-    POTENTIALLY_STALE: "warn",
-    REASSESSMENT_REQUIRED: "warn",
-    FAILED: "err",
-    MISSING: "err",
-    AWAITING_APPROVAL: "info"
-  };
-  function EvidenceTab({ freshness, integrationStatus, onRefresh }) {
-    const [filter, setFilter] = (0, import_react4.useState)("ALL");
-    const [selected, setSelected] = (0, import_react4.useState)(null);
-    const [logKey, setLogKey] = (0, import_react4.useState)("");
-    const [logResult, setLogResult] = (0, import_react4.useState)("PASSED");
-    const [logBuild, setLogBuild] = (0, import_react4.useState)("");
-    const [logCommit, setLogCommit] = (0, import_react4.useState)("");
-    const [logNotes, setLogNotes] = (0, import_react4.useState)("");
+  function WorkflowsTab({ readiness, activeWorkflows, initialTarget, onRefresh }) {
+    const gaps = readiness && readiness.gaps || [];
+    const [selectedKey, setSelectedKey] = (0, import_react4.useState)(initialTarget && initialTarget.key || gaps[0] && gaps[0].key || "");
+    const [selectedRule, setSelectedRule] = (0, import_react4.useState)(initialTarget && initialTarget.ruleId || gaps[0] && gaps[0].ruleId || "");
+    const [proposal, setProposal] = (0, import_react4.useState)(null);
+    const [loading, setLoading] = (0, import_react4.useState)(false);
+    const [approving, setApproving] = (0, import_react4.useState)(false);
     const [msg, setMsg] = (0, import_react4.useState)(null);
-    const items = freshness && freshness.items ? freshness.items : [];
-    const summary = freshness && freshness.summary ? freshness.summary : {};
-    const filtered = filter === "ALL" ? items : items.filter((i) => i.freshnessStatus === filter);
-    const submitLog = async (e) => {
-      e.preventDefault();
-      if (!logKey) return;
-      const res = await callBackend("recordEvidenceEntry", {
-        issueKey: logKey,
-        result: logResult,
-        buildRef: logBuild,
-        commitRef: logCommit,
-        notes: logNotes
+    (0, import_react4.useEffect)(() => {
+      if (initialTarget && initialTarget.key) {
+        setSelectedKey(initialTarget.key);
+        setSelectedRule(initialTarget.ruleId || "");
+      }
+    }, [initialTarget]);
+    const generatePlan = async () => {
+      if (!selectedKey) return;
+      setLoading(true);
+      setMsg(null);
+      const res = await callBackend("generateWorkflowProposal", { issueKey: selectedKey, ruleId: selectedRule });
+      setLoading(false);
+      if (res.ok) setProposal(res.data);
+      else setMsg({ type: "err", text: res.error });
+    };
+    (0, import_react4.useEffect)(() => {
+      if (selectedKey && !proposal) generatePlan();
+    }, [selectedKey]);
+    const updateTask = (idx, patch) => {
+      setProposal((prev) => {
+        if (!prev) return prev;
+        const tasks = prev.plan.tasks.map((t, i) => i === idx ? { ...t, ...patch } : t);
+        return { ...prev, plan: { ...prev.plan, tasks } };
       });
+    };
+    const approvePlan = async () => {
+      if (!proposal || !proposal.plan) return;
+      setApproving(true);
+      const res = await callBackend("approveWorkflowPlan", { plan: proposal.plan });
+      setApproving(false);
       if (res.ok) {
-        setMsg({ type: "ok", text: `Appended ${logResult} evidence record for ${logKey} (history preserved).` });
-        setLogNotes("");
+        setMsg({
+          type: "ok",
+          text: `Created ${res.data.created.length} Jira task(s)${res.data.skipped.length ? `, skipped ${res.data.skipped.length} duplicate(s)` : ""}.`
+        });
         if (onRefresh) onRefresh();
       } else {
         setMsg({ type: "err", text: res.error });
       }
     };
     return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-      integrationStatus && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-panel st-row", style: { fontSize: 12 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-badge ok", children: "Jira: Connected" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: `st-badge ${integrationStatus.teamworkGraph.connected ? "ok" : "warn"}`, children: [
-          "Teamwork Graph: ",
-          integrationStatus.teamworkGraph.connected ? "Connected" : "Unavailable"
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-badge", children: integrationStatus.externalCi.note })
-      ] }),
       msg && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: msg.text }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-row", children: [
-        ["ALL", `All (${summary.total || 0})`],
-        ["CURRENT", `Current (${summary.current || 0})`],
-        ["POTENTIALLY_STALE", `Potentially Stale (${summary.potentiallyStale || 0})`],
-        ["REASSESSMENT_REQUIRED", `Reassessment Required (${summary.reassessmentRequired || 0})`],
-        ["FAILED", `Failed (${summary.failed || 0})`],
-        ["MISSING", `Missing (${summary.missing || 0})`],
-        ["AWAITING_APPROVAL", `Awaiting Approval (${summary.awaitingApproval || 0})`]
-      ].map(([k, label]) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: `st-btn ${filter === k ? "st-btn-primary" : ""}`, onClick: () => setFilter(k), children: label }, k)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-split", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-panel st-between", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-muted", children: "Source Finding:" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            "select",
+            {
+              className: "st-select",
+              value: `${selectedKey}|${selectedRule}`,
+              onChange: (e) => {
+                const [k, r] = e.target.value.split("|");
+                setSelectedKey(k);
+                setSelectedRule(r);
+              },
+              children: gaps.map((g, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: `${g.key}|${g.ruleId}`, children: [
+                g.key,
+                " \xB7 ",
+                g.ruleId,
+                " (",
+                g.severity,
+                ")"
+              ] }, `${g.key}-${g.ruleId}-${i}`))
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-btn", onClick: generatePlan, disabled: loading || !selectedKey, children: loading ? "Generating\u2026" : "Generate Remediation Plan" })
+        ] }),
+        proposal && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-btn st-btn-primary", onClick: approvePlan, disabled: approving, children: approving ? "Creating Jira Tasks\u2026" : "Approve & Create Selected Jira Tasks" })
+      ] }),
+      proposal && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "Evidence Provenance & Freshness" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+            "Proposed Remediation Workflow (",
+            proposal.plan.findingKey,
+            " \xB7 ASIL ",
+            proposal.plan.asil,
+            ")"
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "st-table", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Test / Evidence" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Reqs" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Impl" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Build / Commit" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Result" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Freshness" })
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Include" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Phase" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Task Title & Acceptance Criteria" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Effort (h)" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Priority" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Recommended Assignee & Rationale" })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: filtered.map((ev) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { onClick: () => setSelected(ev), style: { cursor: "pointer" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: ev.testKey ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-link", onClick: (e) => {
-                e.stopPropagation();
-                openJiraIssue(ev.testKey);
-              }, children: ev.testKey }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-muted", children: "MISSING" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-mono", children: (ev.requirementKeys || []).join(", ") || "\u2014" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-mono", children: (ev.implementationKeys || []).join(", ") || "\u2014" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-mono", children: ev.buildRef || ev.commitRef || "\u2014" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `st-badge ${ev.testResult === "PASSED" ? "ok" : ev.testResult === "FAILED" ? "err" : "warn"}`, children: ev.testResult }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `st-badge ${STATUS_CLASS[ev.freshnessStatus] || ""}`, children: ev.freshnessStatus }) })
-            ] }, ev.id)) })
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: proposal.plan.tasks.map((t, idx) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                "input",
+                {
+                  type: "checkbox",
+                  checked: t.selected !== false,
+                  onChange: (e) => updateTask(idx, { selected: e.target.checked })
+                }
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
+                "Phase ",
+                t.executionPhase
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                  "input",
+                  {
+                    className: "st-input",
+                    style: { width: "100%", marginBottom: 4 },
+                    value: t.title,
+                    onChange: (e) => updateTask(idx, { title: e.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-muted", style: { fontSize: 11 }, children: [
+                  "Deliverables: ",
+                  t.deliverables.join(", "),
+                  t.isDuplicateRisk && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { style: { color: "var(--warn)", marginLeft: 8 }, children: [
+                    "Duplicate risk (",
+                    t.duplicateMatchKey,
+                    ")"
+                  ] })
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                "input",
+                {
+                  className: "st-input",
+                  type: "number",
+                  style: { width: 64 },
+                  value: t.estimatedEffortHours,
+                  onChange: (e) => updateTask(idx, { estimatedEffortHours: Number(e.target.value) || 1 })
+                }
+              ) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "st-select", value: t.priority, onChange: (e) => updateTask(idx, { priority: e.target.value }), children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "High", children: "High" }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "Medium", children: "Medium" }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "Low", children: "Low" })
+              ] }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { style: { fontSize: 12 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+                  "select",
+                  {
+                    className: "st-select",
+                    style: { width: "100%", marginBottom: 4 },
+                    value: t.assigneeAccountId || "",
+                    onChange: (e) => {
+                      const p = (proposal.workloadProfiles || []).find((u) => u.accountId === e.target.value);
+                      updateTask(idx, {
+                        assigneeAccountId: e.target.value,
+                        assigneeDisplayName: p ? p.displayName : "Unassigned"
+                      });
+                    },
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "Unassigned (manual)" }),
+                      (proposal.workloadProfiles || []).map((u) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: u.accountId, children: [
+                        u.displayName,
+                        " (",
+                        u.remainingEffortHours,
+                        "h rem)"
+                      ] }, u.accountId))
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-muted", children: t.assigneeRecommendation && t.assigneeRecommendation.suggestedAssignee ? t.assigneeRecommendation.suggestedAssignee.suitabilityExplanation : t.assigneeRecommendation && t.assigneeRecommendation.reason })
+              ] })
+            ] }, t.id)) })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-drawer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "Reassessment History & Log" }),
-          selected ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-mono", style: { fontWeight: 700 }, children: selected.testKey || selected.id }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-muted", style: { fontSize: 12 }, children: selected.freshnessReason }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { fontSize: 12 }, children: [
-              "Execution ID: ",
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-mono", children: selected.executionId || "\u2014" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { fontSize: 12, fontWeight: 600, marginTop: 4 }, children: [
-              "Preserved History (",
-              (selected.reassessmentHistory || []).length,
-              "):"
-            ] }),
-            (selected.reassessmentHistory || []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-muted", style: { fontSize: 11 }, children: "No historical reassessment entries yet." }) : selected.reassessmentHistory.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-stat", style: { padding: 8, fontSize: 11 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-mono", children: [
-                String(h.at || "").slice(0, 16),
-                " \xB7 ",
-                h.result || h.status
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Team Workload & Capacity Balance" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "st-table", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Engineer" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Active" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "In Progress" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Completed" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Remaining (h)" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Overdue" }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Status" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: (proposal.workloadProfiles || []).map((u) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.displayName }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.activeTasks }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.inProgressTasks }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.completedTasks }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
+                u.remainingEffortHours,
+                "h"
               ] }),
-              h.notes && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-muted", children: h.notes })
-            ] }, i))
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "st-muted", style: { fontSize: 12 }, children: "Select an evidence row to inspect its preserved reassessment history." }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { onSubmit: submitLog, style: { display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid var(--border)", paddingTop: 12 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { style: { fontWeight: 600, fontSize: 12 }, children: "Append Verification / Reassessment Record" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-input", placeholder: "Test Issue Key (e.g. AEB-17)", value: logKey, onChange: (e) => setLogKey(e.target.value.toUpperCase()) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "st-select", value: logResult, onChange: (e) => setLogResult(e.target.value), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "PASSED", children: "PASSED" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "FAILED", children: "FAILED" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "REASSESSMENT_REQUIRED", children: "FLAG REASSESSMENT REQUIRED" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-input", placeholder: "Build ref (optional)", value: logBuild, onChange: (e) => setLogBuild(e.target.value) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-input", placeholder: "Commit SHA (optional)", value: logCommit, onChange: (e) => setLogCommit(e.target.value) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { className: "st-input", placeholder: "Notes", value: logNotes, onChange: (e) => setLogNotes(e.target.value) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-btn st-btn-primary", type: "submit", disabled: !logKey, children: "Append Record" })
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.overdueCount }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: u.overallocated ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-badge err", children: "Over-allocated" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-badge ok", children: "Balanced" }) })
+            ] }, u.accountId)) })
           ] })
         ] })
+      ] }),
+      (activeWorkflows || []).length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+          "Approved Remediation Workflows (",
+          activeWorkflows.length,
+          ")"
+        ] }),
+        activeWorkflows.slice(0, 8).map((w) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-stat", style: { marginBottom: 8, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
+              w.findingKey,
+              " (",
+              w.ruleId,
+              ") \u2014 Approved by ",
+              w.approvedBy
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-muted", children: w.approvedAt.slice(0, 16).replace("T", " ") })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { marginTop: 4 }, children: [
+            "Created:",
+            " ",
+            (w.created || []).map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("button", { className: "st-link", style: { marginRight: 8 }, onClick: () => openJiraIssue(c.key), children: [
+              c.key,
+              " (",
+              c.assignee,
+              ")"
+            ] }, c.key))
+          ] })
+        ] }, w.planId))
       ] })
     ] });
   }
@@ -32877,17 +33069,149 @@ Not in safety scope.`;
     ] });
   }
 
-  // src/cockpit/tabs/DigitalTwinTab.jsx
+  // src/cockpit/tabs/BaselinesTab.jsx
+  var import_react8 = __toESM(require_react());
+
+  // src/cockpit/tabs/EvidenceTab.jsx
   var import_react6 = __toESM(require_react());
-  var import_digitalTwin = __toESM(require_digitalTwin());
   var import_jsx_runtime6 = __toESM(require_jsx_runtime());
-  function DigitalTwinTab({ savedScenarios, onRefresh }) {
-    const [params, setParams] = (0, import_react6.useState)(import_digitalTwin.DEFAULT_PARAMS);
-    const [selectedComp, setSelectedComp] = (0, import_react6.useState)("sensor_input");
-    const [scenarioName, setScenarioName] = (0, import_react6.useState)("AEB High-Latency Scenario");
-    const [showEq, setShowEq] = (0, import_react6.useState)(false);
+  var STATUS_CLASS = {
+    CURRENT: "ok",
+    POTENTIALLY_STALE: "warn",
+    REASSESSMENT_REQUIRED: "warn",
+    FAILED: "err",
+    MISSING: "err",
+    AWAITING_APPROVAL: "info"
+  };
+  function EvidenceTab({ freshness, integrationStatus, onRefresh }) {
+    const [filter, setFilter] = (0, import_react6.useState)("ALL");
+    const [selected, setSelected] = (0, import_react6.useState)(null);
+    const [logKey, setLogKey] = (0, import_react6.useState)("");
+    const [logResult, setLogResult] = (0, import_react6.useState)("PASSED");
+    const [logBuild, setLogBuild] = (0, import_react6.useState)("");
+    const [logCommit, setLogCommit] = (0, import_react6.useState)("");
+    const [logNotes, setLogNotes] = (0, import_react6.useState)("");
     const [msg, setMsg] = (0, import_react6.useState)(null);
-    const sim = (0, import_react6.useMemo)(() => (0, import_digitalTwin.runAebSimulation)(params, import_digitalTwin.DEFAULT_PARAMS, null), [params]);
+    const items = freshness && freshness.items ? freshness.items : [];
+    const summary = freshness && freshness.summary ? freshness.summary : {};
+    const filtered = filter === "ALL" ? items : items.filter((i) => i.freshnessStatus === filter);
+    const submitLog = async (e) => {
+      e.preventDefault();
+      if (!logKey) return;
+      const res = await callBackend("recordEvidenceEntry", {
+        issueKey: logKey,
+        result: logResult,
+        buildRef: logBuild,
+        commitRef: logCommit,
+        notes: logNotes
+      });
+      if (res.ok) {
+        setMsg({ type: "ok", text: `Appended ${logResult} evidence record for ${logKey} (history preserved).` });
+        setLogNotes("");
+        if (onRefresh) onRefresh();
+      } else {
+        setMsg({ type: "err", text: res.error });
+      }
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      integrationStatus && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel st-row", style: { fontSize: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "st-badge ok", children: "Jira: Connected" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: `st-badge ${integrationStatus.teamworkGraph.connected ? "ok" : "warn"}`, children: [
+          "Teamwork Graph: ",
+          integrationStatus.teamworkGraph.connected ? "Connected" : "Unavailable"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "st-badge", children: integrationStatus.externalCi.note })
+      ] }),
+      msg && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: msg.text }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-row", children: [
+        ["ALL", `All (${summary.total || 0})`],
+        ["CURRENT", `Current (${summary.current || 0})`],
+        ["POTENTIALLY_STALE", `Potentially Stale (${summary.potentiallyStale || 0})`],
+        ["REASSESSMENT_REQUIRED", `Reassessment Required (${summary.reassessmentRequired || 0})`],
+        ["FAILED", `Failed (${summary.failed || 0})`],
+        ["MISSING", `Missing (${summary.missing || 0})`],
+        ["AWAITING_APPROVAL", `Awaiting Approval (${summary.awaitingApproval || 0})`]
+      ].map(([k, label]) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: `st-btn ${filter === k ? "st-btn-primary" : ""}`, onClick: () => setFilter(k), children: label }, k)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-split", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "Evidence Provenance & Freshness" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "st-table", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Test / Evidence" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Reqs" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Impl" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Build / Commit" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Result" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "Freshness" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: filtered.map((ev) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { onClick: () => setSelected(ev), style: { cursor: "pointer" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: ev.testKey ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-link", onClick: (e) => {
+                e.stopPropagation();
+                openJiraIssue(ev.testKey);
+              }, children: ev.testKey }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "st-muted", children: "MISSING" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "st-mono", children: (ev.requirementKeys || []).join(", ") || "\u2014" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "st-mono", children: (ev.implementationKeys || []).join(", ") || "\u2014" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "st-mono", children: ev.buildRef || ev.commitRef || "\u2014" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `st-badge ${ev.testResult === "PASSED" ? "ok" : ev.testResult === "FAILED" ? "err" : "warn"}`, children: ev.testResult }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `st-badge ${STATUS_CLASS[ev.freshnessStatus] || ""}`, children: ev.freshnessStatus }) })
+            ] }, ev.id)) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-drawer", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "Reassessment History & Log" }),
+          selected ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-mono", style: { fontWeight: 700 }, children: selected.testKey || selected.id }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-muted", style: { fontSize: 12 }, children: selected.freshnessReason }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { fontSize: 12 }, children: [
+              "Execution ID: ",
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "st-mono", children: selected.executionId || "\u2014" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { fontSize: 12, fontWeight: 600, marginTop: 4 }, children: [
+              "Preserved History (",
+              (selected.reassessmentHistory || []).length,
+              "):"
+            ] }),
+            (selected.reassessmentHistory || []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-muted", style: { fontSize: 11 }, children: "No historical reassessment entries yet." }) : selected.reassessmentHistory.map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat", style: { padding: 8, fontSize: 11 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-mono", children: [
+                String(h.at || "").slice(0, 16),
+                " \xB7 ",
+                h.result || h.status
+              ] }),
+              h.notes && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-muted", children: h.notes })
+            ] }, i))
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "st-muted", style: { fontSize: 12 }, children: "Select an evidence row to inspect its preserved reassessment history." }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("form", { onSubmit: submitLog, style: { display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid var(--border)", paddingTop: 12 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { fontWeight: 600, fontSize: 12 }, children: "Append Verification / Reassessment Record" }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "st-input", placeholder: "Test Issue Key (e.g. AEB-17)", value: logKey, onChange: (e) => setLogKey(e.target.value.toUpperCase()) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "st-select", value: logResult, onChange: (e) => setLogResult(e.target.value), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "PASSED", children: "PASSED" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "FAILED", children: "FAILED" }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "REASSESSMENT_REQUIRED", children: "FLAG REASSESSMENT REQUIRED" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "st-input", placeholder: "Build ref (optional)", value: logBuild, onChange: (e) => setLogBuild(e.target.value) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "st-input", placeholder: "Commit SHA (optional)", value: logCommit, onChange: (e) => setLogCommit(e.target.value) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "st-input", placeholder: "Notes", value: logNotes, onChange: (e) => setLogNotes(e.target.value) }),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn st-btn-primary", type: "submit", disabled: !logKey, children: "Append Record" })
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+
+  // src/cockpit/tabs/DigitalTwinTab.jsx
+  var import_react7 = __toESM(require_react());
+  var import_digitalTwin = __toESM(require_digitalTwin());
+  var import_jsx_runtime7 = __toESM(require_jsx_runtime());
+  function DigitalTwinTab({ savedScenarios, onRefresh }) {
+    const [params, setParams] = (0, import_react7.useState)(import_digitalTwin.DEFAULT_PARAMS);
+    const [selectedComp, setSelectedComp] = (0, import_react7.useState)("sensor_input");
+    const [scenarioName, setScenarioName] = (0, import_react7.useState)("AEB High-Latency Scenario");
+    const [showEq, setShowEq] = (0, import_react7.useState)(false);
+    const [msg, setMsg] = (0, import_react7.useState)(null);
+    const sim = (0, import_react7.useMemo)(() => (0, import_digitalTwin.runAebSimulation)(params, import_digitalTwin.DEFAULT_PARAMS, null), [params]);
     const saveScenario = async () => {
       const res = await callBackend("saveTwinScenario", { scenario: { name: scenarioName, params, outputs: sim.outputs } });
       if (res.ok) {
@@ -32910,115 +33234,115 @@ Not in safety scope.`;
         setMsg({ type: "err", text: res.error });
       }
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-banner info", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "SIMULATED RESULT (Deterministic What-If Model):" }),
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-banner info", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: "SIMULATED RESULT (Deterministic What-If Model):" }),
           " ",
           import_digitalTwin.SIMULATION_EQUATIONS.disclaimer
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn", onClick: () => setShowEq((v) => !v), children: showEq ? "Hide Equations" : "View Equations" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn", onClick: () => setShowEq((v) => !v), children: showEq ? "Hide Equations" : "View Equations" })
       ] }),
-      showEq && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Documented Analytical Equations" }),
-        import_digitalTwin.SIMULATION_EQUATIONS.equations.map((eq, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-mono", style: { fontSize: 12, marginBottom: 4 }, children: eq }, i))
+      showEq && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Documented Analytical Equations" }),
+        import_digitalTwin.SIMULATION_EQUATIONS.equations.map((eq, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-mono", style: { fontSize: 12, marginBottom: 4 }, children: eq }, i))
       ] }),
-      msg && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: msg.text }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
+      msg && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: msg.text }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "AEB System Architecture Pipeline" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-row", children: import_digitalTwin.AEB_COMPONENTS.map((c) => {
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: "0 0 10px", fontSize: 13 }, children: "AEB System Architecture Pipeline" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-row", children: import_digitalTwin.AEB_COMPONENTS.map((c) => {
           const st = sim.componentStates[c.id] || "NOMINAL";
           const cls = st === "FAILED" ? "err" : st === "DEGRADED" ? "warn" : "ok";
-          return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
             "button",
             {
               className: `st-btn ${selectedComp === c.id ? "st-btn-primary" : ""}`,
               onClick: () => setSelectedComp(c.id),
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: c.name }),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: `st-badge ${cls}`, style: { marginTop: 4 }, children: st })
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { children: c.name }),
+                /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: `st-badge ${cls}`, style: { marginTop: 4 }, children: st })
               ]
             },
             c.id
           );
         }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-grid-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: 0, fontSize: 13 }, children: "Simulation Parameters" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn", onClick: () => setParams(import_digitalTwin.DEFAULT_PARAMS), children: "Reset Baseline" })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-grid-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: 0, fontSize: 13 }, children: "Simulation Parameters" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn", onClick: () => setParams(import_digitalTwin.DEFAULT_PARAMS), children: "Reset Baseline" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Vehicle Speed (km/h)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.speedKmh, onChange: (e) => setParams({ ...params, speedKmh: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Vehicle Speed (km/h)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.speedKmh, onChange: (e) => setParams({ ...params, speedKmh: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Obstacle Distance (m)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.obstacleDistanceM, onChange: (e) => setParams({ ...params, obstacleDistanceM: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Obstacle Distance (m)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.obstacleDistanceM, onChange: (e) => setParams({ ...params, obstacleDistanceM: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Sensor Latency (ms)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.sensorLatencyMs, onChange: (e) => setParams({ ...params, sensorLatencyMs: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Sensor Latency (ms)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.sensorLatencyMs, onChange: (e) => setParams({ ...params, sensorLatencyMs: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Detection Confidence Threshold" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", step: "0.05", min: "0.1", max: "0.99", className: "st-input", value: params.confidenceThreshold, onChange: (e) => setParams({ ...params, confidenceThreshold: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Detection Confidence Threshold" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", step: "0.05", min: "0.1", max: "0.99", className: "st-input", value: params.confidenceThreshold, onChange: (e) => setParams({ ...params, confidenceThreshold: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Classification Error (%)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.classificationErrorPct, onChange: (e) => setParams({ ...params, classificationErrorPct: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Classification Error (%)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.classificationErrorPct, onChange: (e) => setParams({ ...params, classificationErrorPct: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Braking Decision Delay (ms)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.decisionDelayMs, onChange: (e) => setParams({ ...params, decisionDelayMs: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Braking Decision Delay (ms)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.decisionDelayMs, onChange: (e) => setParams({ ...params, decisionDelayMs: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-between", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Actuation Delay (ms)" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "number", className: "st-input", value: params.actuationDelayMs, onChange: (e) => setParams({ ...params, actuationDelayMs: Number(e.target.value) }) })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-between", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Actuation Delay (ms)" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "number", className: "st-input", value: params.actuationDelayMs, onChange: (e) => setParams({ ...params, actuationDelayMs: Number(e.target.value) }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: params.sensorFailure, onChange: (e) => setParams({ ...params, sensorFailure: e.target.checked }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Inject Sensor Failure" })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "checkbox", checked: params.sensorFailure, onChange: (e) => setParams({ ...params, sensorFailure: e.target.checked }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Inject Sensor Failure" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "st-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "checkbox", checked: params.missingSensorInput, onChange: (e) => setParams({ ...params, missingSensorInput: e.target.checked }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: "Inject Missing Sensor Input" })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { type: "checkbox", checked: params.missingSensorInput, onChange: (e) => setParams({ ...params, missingSensorInput: e.target.checked }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: "Inject Missing Sensor Input" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", style: { display: "flex", flexDirection: "column", gap: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { style: { margin: 0, fontSize: 13 }, children: "Simulated Outputs & Before/After Delta" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-grid-4", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-stat-label", children: "Collision Avoided" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-stat-val", style: { color: sim.outputs.collisionAvoided ? "var(--ok)" : "var(--err)" }, children: sim.outputs.collisionAvoided ? "YES" : "NO" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", style: { display: "flex", flexDirection: "column", gap: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: 0, fontSize: 13 }, children: "Simulated Outputs & Before/After Delta" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-grid-4", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-stat-label", children: "Collision Avoided" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-stat-val", style: { color: sim.outputs.collisionAvoided ? "var(--ok)" : "var(--err)" }, children: sim.outputs.collisionAvoided ? "YES" : "NO" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-stat-label", children: "Stopping Dist" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat-val", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-stat-label", children: "Stopping Dist" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat-val", children: [
                 sim.outputs.stoppingDistanceM,
                 " m"
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-stat-label", children: "Safety Margin" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat-val", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-stat-label", children: "Safety Margin" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat-val", children: [
                 sim.outputs.safetyMarginM,
                 " m"
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-stat-label", children: "Pipeline Latency" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-stat-val", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-stat-label", children: "Pipeline Latency" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat-val", children: [
                 sim.outputs.totalLatencyMs,
                 " ms"
               ] })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-muted", style: { fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-muted", style: { fontSize: 12 }, children: [
             "Delta vs Baseline: Stopping ",
             sim.beforeAfter.stoppingDistanceDeltaM >= 0 ? "+" : "",
             sim.beforeAfter.stoppingDistanceDeltaM,
@@ -33027,9 +33351,9 @@ Not in safety scope.`;
             sim.beforeAfter.latencyDeltaMs,
             " ms"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 4 }, children: "Event Timeline" }),
-            sim.timeline.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-mono", style: { fontSize: 11, padding: "3px 0", borderBottom: "1px solid rgba(35,48,64,0.4)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 4 }, children: "Event Timeline" }),
+            sim.timeline.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-mono", style: { fontSize: 11, padding: "3px 0", borderBottom: "1px solid rgba(35,48,64,0.4)" }, children: [
               "t=",
               t.tMs,
               "ms \xB7 ",
@@ -33038,20 +33362,20 @@ Not in safety scope.`;
               t.event
             ] }, i))
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-row", style: { borderTop: "1px solid var(--border)", paddingTop: 10 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "st-input", value: scenarioName, onChange: (e) => setScenarioName(e.target.value) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn", onClick: saveScenario, children: "Save Scenario" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "st-btn st-btn-primary", onClick: proposeJiraTask, children: "Propose Verification Task in Jira" })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-row", style: { borderTop: "1px solid var(--border)", paddingTop: 10 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { className: "st-input", value: scenarioName, onChange: (e) => setScenarioName(e.target.value) }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn", onClick: saveScenario, children: "Save Scenario" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn st-btn-primary", onClick: proposeJiraTask, children: "Propose Verification Task in Jira" })
           ] })
         ] })
       ] }),
-      savedScenarios && savedScenarios.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+      savedScenarios && savedScenarios.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
           "Saved Scenarios (",
           savedScenarios.length,
           ")"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "st-row", children: savedScenarios.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("button", { className: "st-btn", onClick: () => {
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-row", children: savedScenarios.map((s) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { className: "st-btn", onClick: () => {
           setScenarioName(s.name);
           setParams(s.params);
         }, children: [
@@ -33064,113 +33388,266 @@ Not in safety scope.`;
     ] });
   }
 
+  // src/cockpit/tabs/BaselinesTab.jsx
+  var import_jsx_runtime8 = __toESM(require_jsx_runtime());
+  function BaselinesTab({
+    freshness,
+    integrationStatus,
+    impactHistory,
+    actionLog,
+    savedScenarios,
+    onRefresh
+  }) {
+    const [subView, setSubView] = (0, import_react8.useState)("evidence");
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-panel st-between", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          "button",
+          {
+            className: `st-btn ${subView === "evidence" ? "st-btn-primary" : ""}`,
+            onClick: () => setSubView("evidence"),
+            children: "Evidence Freshness"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          "button",
+          {
+            className: `st-btn ${subView === "history" ? "st-btn-primary" : ""}`,
+            onClick: () => setSubView("history"),
+            children: [
+              "Change & Action History (",
+              (impactHistory || []).length + (actionLog || []).length,
+              ")"
+            ]
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          "button",
+          {
+            className: `st-btn ${subView === "twin" ? "st-btn-primary" : ""}`,
+            onClick: () => setSubView("twin"),
+            children: "AEB Digital Twin"
+          }
+        )
+      ] }) }),
+      subView === "evidence" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(EvidenceTab, { freshness, integrationStatus, onRefresh }),
+      subView === "history" && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-grid-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+            "Change Impact Assessment History (",
+            (impactHistory || []).length,
+            ")"
+          ] }),
+          (impactHistory || []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "st-muted", children: "No change impact assessments recorded yet. Run an analysis in Traceability or Change Impact." }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("table", { className: "st-table", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Time" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Issue" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Confirmed" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Potential" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Review" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("tbody", { children: (impactHistory || []).slice(0, 20).map((h, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "st-muted", style: { fontSize: 12 }, children: (h.at || "").slice(0, 16).replace("T", " ") }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "st-mono", children: h.issueKey }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: h.counts ? h.counts.confirmed ?? h.counts.direct : 0 }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: h.counts ? h.counts.potential ?? h.counts.indirect : 0 }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: h.counts ? h.counts.requiresReview ?? h.counts.potentialReview : 0 })
+            ] }, i)) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+            "Executed Quick Fix & Action Log (",
+            (actionLog || []).length,
+            ")"
+          ] }),
+          (actionLog || []).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "st-muted", children: "No Quick Fix actions executed yet." }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("table", { className: "st-table", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Time" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "By" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Issue" }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("th", { children: "Action" })
+            ] }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("tbody", { children: (actionLog || []).slice(0, 20).map((a, i) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "st-muted", style: { fontSize: 12 }, children: (a.at || "").slice(0, 16).replace("T", " ") }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { children: a.by }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { className: "st-mono", children: a.issueKey }),
+              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("td", { style: { fontSize: 12 }, children: a.message })
+            ] }, i)) })
+          ] })
+        ] })
+      ] }),
+      subView === "twin" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(DigitalTwinTab, { savedScenarios, onRefresh })
+    ] });
+  }
+
   // src/cockpit/tabs/AiAssessorTab.jsx
-  var import_react7 = __toESM(require_react());
-  var import_jsx_runtime7 = __toESM(require_jsx_runtime());
+  var import_react9 = __toESM(require_react());
+  var import_jsx_runtime9 = __toESM(require_jsx_runtime());
   function AiAssessorTab({ readiness, gsnProposals, onNavigate }) {
     const gaps = readiness && readiness.gaps || [];
     const proposals = gsnProposals || [];
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Safety Assessor (Rovo Agent & MCP Server)" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-muted", style: { margin: "0 0 10px" }, children: "SafetyThread exposes 8 Rovo Agent actions and 7 MCP tools (`analyze-change-impact`, `get-safety-thread`, `find-traceability-gaps`, `assess-release-readiness`, `get-safety-evidence`, `export-safety-case`, `quick-fix-finding`)." }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "st-badge info", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "Safety Assessor (Rovo Agent & MCP Server)" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-muted", style: { margin: "0 0 10px" }, children: "SafetyThread exposes 8 Rovo Agent actions and 7 MCP tools (`analyze-change-impact`, `get-safety-thread`, `find-traceability-gaps`, `assess-release-readiness`, `get-safety-evidence`, `export-safety-case`, `quick-fix-finding`)." }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "st-badge info", children: [
             'Rovo Prompt: "Is ',
             readiness ? readiness.projectKey : "AEB",
             ' ready for the next safety release?"'
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "st-badge info", children: 'Rovo Prompt: "Which ASIL D requirements are missing tests?"' })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "st-badge info", children: 'Rovo Prompt: "Which ASIL D requirements are missing tests?"' })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-grid-2", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-grid-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
             "AI GSN Safety Case Proposals (",
             proposals.length,
             ")"
           ] }),
-          proposals.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "st-muted", children: "No GSN proposals at this time." }) : proposals.map((p) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", style: { marginBottom: 8 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-badge info", style: { marginBottom: 4 }, children: [
+          proposals.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "st-muted", children: "No GSN proposals at this time." }) : proposals.map((p) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-stat", style: { marginBottom: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-badge info", style: { marginBottom: 4 }, children: [
               "AI PROPOSAL \xB7 ",
               p.proposalType
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { fontWeight: 600 }, children: p.title }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "st-muted", style: { fontSize: 12, margin: "4px 0 8px" }, children: p.rationale }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-btn", onClick: () => onNavigate("safety_case"), children: "Review in Safety Case" })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { fontWeight: 600 }, children: p.title }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "st-muted", style: { fontSize: 12, margin: "4px 0 8px" }, children: p.rationale }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "st-btn", onClick: () => onNavigate("safety_case"), children: "Review in Safety Case" })
           ] }, p.id))
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-panel", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-panel", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
             "Top Traceability Blockers (",
             gaps.filter((g) => g.severity === "blocker").length,
             ")"
           ] }),
-          gaps.filter((g) => g.severity === "blocker").slice(0, 8).map((g, i) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-stat", style: { marginBottom: 8 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "st-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "st-badge err", children: g.ruleId }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "st-link", onClick: () => openJiraIssue(g.key), children: g.key }),
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "st-mono", children: [
+          gaps.filter((g) => g.severity === "blocker").slice(0, 8).map((g, i) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-stat", style: { marginBottom: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "st-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "st-badge err", children: g.ruleId }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "st-link", onClick: () => openJiraIssue(g.key), children: g.key }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "st-mono", children: [
                 "ASIL ",
                 g.asil
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { style: { fontSize: 12, marginTop: 4 }, children: g.message })
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { fontSize: 12, marginTop: 4 }, children: g.message })
           ] }, i))
         ] })
       ] })
     ] });
   }
 
+  // src/cockpit/tabs/RulesTab.jsx
+  var import_react10 = __toESM(require_react());
+  var import_model = __toESM(require_model());
+  var import_jsx_runtime10 = __toESM(require_jsx_runtime());
+  function RulesTab({ rulesCatalogue }) {
+    const rules = rulesCatalogue || [];
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "st-banner info", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: "Deterministic Engineering Rules vs. Probabilistic AI:" }),
+        " SafetyThread evaluates all ISO 26262 traceability, ASIL inheritance, and release-gate rules deterministically. AI Assessor proposals never establish safety compliance on their own."
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
+          "Deterministic ISO 26262 Traceability Rules (",
+          rules.length,
+          ")"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "st-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Rule ID" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Severity" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "ISO 26262 Reference" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Title" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Deterministic Check" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: rules.map((r) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "st-mono", children: r.ruleId }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: `st-badge ${r.severity === "blocker" ? "err" : r.severity === "major" ? "warn" : "info"}`, children: r.severity }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { className: "st-muted", children: r.clause }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: r.title }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: r.check })
+          ] }, r.ruleId)) })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: "ASIL Review & Independence Policy" }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "st-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "ASIL" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Reviewers" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Policy Label" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "Independence Requirement" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: Object.entries(import_model.REVIEW_POLICY).map(([asil, pol]) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("td", { className: "st-mono", children: [
+              "ASIL ",
+              asil
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: pol.reviewers }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: pol.label }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: pol.independence })
+          ] }, asil)) })
+        ] })
+      ] })
+    ] });
+  }
+
   // src/cockpit/App.jsx
-  var import_jsx_runtime8 = __toESM(require_jsx_runtime());
+  var import_jsx_runtime11 = __toESM(require_jsx_runtime());
   var TABS = [
     ["overview", "Overview"],
-    ["safety_graph", "Safety Graph"],
-    ["change_impact", "Change Impact"],
-    ["evidence", "Evidence"],
+    ["traceability", "Traceability"],
+    ["findings", "Findings"],
+    ["workflows", "Workflows"],
     ["safety_case", "Safety Case"],
-    ["digital_twin", "Digital Twin"],
-    ["ai_assessor", "AI Assessor"]
+    ["baselines", "Baselines"],
+    ["ai_assessor", "AI Assessor"],
+    ["rules", "Rules"]
   ];
   function App() {
-    const [tab, setTab] = (0, import_react8.useState)("overview");
-    const [fixVersion, setFixVersion] = (0, import_react8.useState)("");
-    const [state, setState] = (0, import_react8.useState)({ loading: true, res: null });
-    const load = (0, import_react8.useCallback)(async (version = fixVersion) => {
+    const [tab, setTab] = (0, import_react11.useState)("overview");
+    const [fixVersion, setFixVersion] = (0, import_react11.useState)("");
+    const [state, setState] = (0, import_react11.useState)({ loading: true, res: null });
+    const [findingSelection, setFindingSelection] = (0, import_react11.useState)(null);
+    const [workflowTarget, setWorkflowTarget] = (0, import_react11.useState)(null);
+    const load = (0, import_react11.useCallback)(async (version = fixVersion) => {
       setState((s) => ({ ...s, loading: true }));
       const res = await callBackend("getWorkspaceBundle", { fixVersion: version || void 0 });
       setState({ loading: false, res });
     }, [fixVersion]);
-    (0, import_react8.useEffect)(() => {
+    (0, import_react11.useEffect)(() => {
       load("");
     }, []);
     if (state.loading && !state.res) {
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-panel", children: "Assembling the safety case\u2026" }) });
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "st-panel", children: "Assembling the safety case\u2026" }) });
     }
     if (!state.res || !state.res.ok) {
-      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-banner err", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: state.res && state.res.error || "SafetyThread could not load this project." }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), children: "Retry" })
+      return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "st-shell", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "st-banner err", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: state.res && state.res.error || "SafetyThread could not load this project." }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), children: "Retry" })
       ] }) });
     }
     const bundle = state.res.data;
     const r = bundle.readiness;
     const projectKey = r && r.projectKey;
-    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-shell", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "st-page-header", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { className: "st-page-title", children: "SafetyThread cockpit" }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "st-page-subtitle", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "st-shell", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "st-page-header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h1", { className: "st-page-title", children: "SafetyThread cockpit" }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "st-page-subtitle", children: [
             "ISO 26262 traceability and safety-case readiness for ",
             projectKey,
             r && r.fixVersion ? `, release ${r.fixVersion}` : "",
             "."
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), disabled: state.loading, children: state.loading ? "Refreshing\u2026" : "Refresh" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "st-btn", onClick: () => load(fixVersion), disabled: state.loading, children: state.loading ? "Refreshing\u2026" : "Refresh" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("nav", { className: "st-tabs", role: "tablist", children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("nav", { className: "st-tabs", role: "tablist", children: TABS.map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         "button",
         {
           role: "tab",
@@ -33181,8 +33658,8 @@ Not in safety scope.`;
         },
         id
       )) }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("main", { className: "st-main", children: [
-        tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("main", { className: "st-main", children: [
+        tab === "overview" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           OverviewTab,
           {
             readiness: bundle.readiness,
@@ -33191,17 +33668,29 @@ Not in safety scope.`;
             onRefresh: load
           }
         ),
-        tab === "safety_graph" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SafetyGraphTab, { explorer: bundle.explorer }),
-        tab === "change_impact" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(ChangeImpactTab, { explorer: bundle.explorer, onRefresh: () => load(fixVersion) }),
-        tab === "evidence" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-          EvidenceTab,
+        tab === "traceability" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SafetyGraphTab, { explorer: bundle.explorer }),
+        tab === "findings" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          FindingsTab,
           {
-            freshness: bundle.freshness,
-            integrationStatus: bundle.integrationStatus,
+            readiness: bundle.readiness,
+            initialSelection: findingSelection,
+            onRefresh: () => load(fixVersion),
+            onBuildWorkflow: (finding) => {
+              setWorkflowTarget({ key: finding.key, ruleId: finding.ruleId });
+              setTab("workflows");
+            }
+          }
+        ),
+        tab === "workflows" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          WorkflowsTab,
+          {
+            readiness: bundle.readiness,
+            activeWorkflows: bundle.activeWorkflows,
+            initialTarget: workflowTarget,
             onRefresh: () => load(fixVersion)
           }
         ),
-        tab === "safety_case" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        tab === "safety_case" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           SafetyCaseTab,
           {
             gsn: bundle.gsn,
@@ -33209,32 +33698,37 @@ Not in safety scope.`;
             onRefresh: () => load(fixVersion)
           }
         ),
-        tab === "digital_twin" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
-          DigitalTwinTab,
+        tab === "baselines" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          BaselinesTab,
           {
+            freshness: bundle.freshness,
+            integrationStatus: bundle.integrationStatus,
+            impactHistory: bundle.impactHistory,
+            actionLog: bundle.actionLog,
             savedScenarios: bundle.twinScenarios,
             onRefresh: () => load(fixVersion)
           }
         ),
-        tab === "ai_assessor" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        tab === "ai_assessor" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           AiAssessorTab,
           {
             readiness: bundle.readiness,
             gsnProposals: bundle.gsnProposals,
             onNavigate: setTab
           }
-        )
+        ),
+        tab === "rules" && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(RulesTab, { rulesCatalogue: bundle.rulesCatalogue })
       ] })
     ] });
   }
 
   // src/cockpit/main.jsx
-  var import_jsx_runtime9 = __toESM(require_jsx_runtime());
-  import_bridge10.view.theme.enable().catch(() => {
+  var import_jsx_runtime12 = __toESM(require_jsx_runtime());
+  import_bridge11.view.theme.enable().catch(() => {
   });
   var rootEl = document.getElementById("root");
   if (rootEl) {
-    (0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ (0, import_jsx_runtime9.jsx)(App, {}));
+    (0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ (0, import_jsx_runtime12.jsx)(App, {}));
   }
 })();
 /*! Bundled license information:

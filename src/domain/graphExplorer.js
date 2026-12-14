@@ -33,6 +33,17 @@ const TYPE_COLUMN = {
   [NODE_TYPES.SAFETY_CASE_CLAIM]: 7,
 };
 
+const TYPE_TO_STAGE = {
+  [NODE_TYPES.HAZARD]: 'Concept',
+  [NODE_TYPES.SAFETY_GOAL]: 'Concept',
+  [NODE_TYPES.FSR]: 'System',
+  [NODE_TYPES.TSR]: 'Software',
+  [NODE_TYPES.IMPLEMENTATION]: 'Software',
+  [NODE_TYPES.TEST_CASE]: 'Verification',
+  [NODE_TYPES.VERIFICATION_RESULT]: 'Verification',
+  [NODE_TYPES.SAFETY_CASE_CLAIM]: 'Safety Case',
+};
+
 const MISSING_CHILD_SPEC = {
   'HAZ-001': { targetType: NODE_TYPES.SAFETY_GOAL, label: 'Missing Safety Goal' },
   'SG-002': { targetType: NODE_TYPES.FSR, label: 'Missing FSR' },
@@ -84,6 +95,7 @@ function buildExplorerGraph(graph, gaps = null, gsnClaims = []) {
       key: n.key,
       summary: n.summary,
       nodeType,
+      lifecycleStage: TYPE_TO_STAGE[nodeType] || 'Software',
       levelName: LEVEL_NAMES[n.level] || 'Implementation',
       asil: n.asil || 'n/a',
       status: n.status || 'Unknown',
@@ -115,6 +127,7 @@ function buildExplorerGraph(graph, gaps = null, gsnClaims = []) {
       jiraKey: n.key,
       summary: `Verification ${result}: ${n.summary}`,
       nodeType: NODE_TYPES.VERIFICATION_RESULT,
+      lifecycleStage: 'Verification',
       levelName: 'Verification Result',
       asil: n.asil || 'n/a',
       status: result,
@@ -138,6 +151,7 @@ function buildExplorerGraph(graph, gaps = null, gsnClaims = []) {
       key: c.id,
       summary: c.title || c.description || c.id,
       nodeType: NODE_TYPES.SAFETY_CASE_CLAIM,
+      lifecycleStage: 'Safety Case',
       levelName: 'Safety Case Claim',
       asil: c.asil || 'n/a',
       status: c.dynamicStatus || 'CURRENT',
@@ -165,6 +179,7 @@ function buildExplorerGraph(graph, gaps = null, gsnClaims = []) {
       key: g.ruleId,
       summary: `${spec.label} (${g.key})`,
       nodeType: spec.targetType,
+      lifecycleStage: TYPE_TO_STAGE[spec.targetType] || 'Software',
       levelName: spec.label,
       asil: g.asil || 'n/a',
       status: 'MISSING',
