@@ -437,7 +437,32 @@ export async function generateWorkflowProposal({ projectKey, issueKey, ruleId, a
     tasks: plan.tasks,
   });
 
-  return { plan, workloadProfiles, engineeringIntelligence };
+  const balanced = engineeringIntelligence.scenarioComparison && engineeringIntelligence.scenarioComparison.scenarios && engineeringIntelligence.scenarioComparison.scenarios.balanced;
+  if (balanced && Array.isArray(balanced.assignments)) {
+    const byTaskId = new Map(balanced.assignments.map((a) => [a.taskId, a]));
+    plan.tasks = plan.tasks.map((t) => {
+      const a = byTaskId.get(t.id);
+      if (!a) return t;
+      return {
+        ...t,
+        assigneeAccountId: a.assigneeAccountId || '',
+        assigneeDisplayName: a.assigneeDisplayName || 'Unassigned',
+        assigneeRecommendation: {
+          ...t.assigneeRecommendation,
+          suggestedAssignee: a.assigneeAccountId
+            ? { accountId: a.assigneeAccountId, displayName: a.assigneeDisplayName, score: a.suitabilityScore, overallocated: (a.currentWorkloadHours || 0) > 32, suitabilityExplanation: a.reason }
+            : null,
+        },
+      };
+    });
+  }
+
+  return {
+    plan,
+    workloadProfiles,
+    engineeringIntelligence,
+    decisionHistory: (decisionHistory || []).filter((d) => !d.issueKey || d.issueKey === key).slice(0, 30),
+  };
 }
 
 export async function approveWorkflowPlan({ projectKey, plan, as = 'user' }) {
@@ -508,8 +533,17 @@ export async function approveWorkflowPlan({ projectKey, plan, as = 'user' }) {
 async function loadTeamMemberships(assignableUsers = []) {
   const out = {};
   const list = (assignableUsers || []).filter((u) => u && u.accountId).slice(0, 15);
+  if (list.length === 0) return out;
+  const first = await getTeams(list[0].accountId).catch(() => ({ available: false, teams: [] }));
+  out[list[0].accountId] = first;
+  if (!first.available) {
+    for (let i = 1; i < list.length; i += 1) {
+      out[list[i].accountId] = { available: false, teams: [] };
+    }
+    return out;
+  }
   await Promise.all(
-    list.map(async (u) => {
+    list.slice(1).map(async (u) => {
       out[u.accountId] = await getTeams(u.accountId).catch(() => ({ available: false, teams: [] }));
     }),
   );

@@ -22,10 +22,13 @@ export default function EngineeringIntelligencePanel({
   issueKey,
   ruleId,
   initialIntelligence = null,
+  initialDecisionHistory = [],
   onBuildWorkflow = null,
   onApplyScenario = null,
 }) {
-  const [data, setData] = useState(initialIntelligence ? { intelligence: initialIntelligence, decisionHistory: [] } : null);
+  const [data, setData] = useState(
+    initialIntelligence ? { intelligence: initialIntelligence, decisionHistory: initialDecisionHistory || [] } : null,
+  );
   const [loading, setLoading] = useState(!initialIntelligence);
   const [profileId, setProfileId] = useState((initialIntelligence && initialIntelligence.weightingProfileId) || 'balanced');
   const [customWeights, setCustomWeights] = useState((initialIntelligence && initialIntelligence.appliedWeights) || null);
@@ -33,7 +36,9 @@ export default function EngineeringIntelligencePanel({
   const [expandedId, setExpandedId] = useState(null);
   const [scenarioKey, setScenarioKey] = useState('balanced');
   const [overrideTarget, setOverrideTarget] = useState(null);
+  const [overrideAction, setOverrideAction] = useState('OVERRIDE');
   const [overrideAccountId, setOverrideAccountId] = useState('');
+  const [collaboratorAccountId, setCollaboratorAccountId] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -63,7 +68,7 @@ export default function EngineeringIntelligencePanel({
     if (initialIntelligence && initialIntelligence.issueKey === issueKey) {
       setData((prev) => ({
         intelligence: initialIntelligence,
-        decisionHistory: (prev && prev.decisionHistory) || [],
+        decisionHistory: initialDecisionHistory.length ? initialDecisionHistory : (prev && prev.decisionHistory) || [],
       }));
       setProfileId(initialIntelligence.weightingProfileId);
       setCustomWeights(initialIntelligence.appliedWeights);
@@ -93,7 +98,7 @@ export default function EngineeringIntelligencePanel({
     }
   };
 
-  const recordDecision = async ({ action, recommendedAccountId, chosenAccountId, reason, taskId = null }) => {
+  const recordDecision = async ({ action, recommendedAccountId, chosenAccountId, collaboratorAccountIds = [], reason, taskId = null }) => {
     const res = await callBackend('recordIntelligenceDecision', {
       issueKey,
       ruleId,
@@ -101,6 +106,7 @@ export default function EngineeringIntelligencePanel({
       action,
       recommendedAccountId,
       chosenAccountId,
+      collaboratorAccountIds,
       reason,
       profileId,
       weightsSnapshot: intel ? intel.appliedWeights : null,
@@ -108,6 +114,7 @@ export default function EngineeringIntelligencePanel({
     if (res.ok) {
       setMsg({ type: 'ok', text: `Recorded ${action} decision in audit history.` });
       setOverrideTarget(null);
+      setCollaboratorAccountId('');
       setOverrideReason('');
       setData((prev) => (prev ? { ...prev, decisionHistory: res.data.decisionHistory } : prev));
     } else {
@@ -237,11 +244,24 @@ export default function EngineeringIntelligencePanel({
                           <button
                             className="st-btn"
                             onClick={() => {
+                              setOverrideAction('OVERRIDE');
                               setOverrideTarget(c);
                               setOverrideAccountId(c.accountId);
+                              setCollaboratorAccountId('');
                             }}
                           >
                             Override
+                          </button>
+                          <button
+                            className="st-btn"
+                            onClick={() => {
+                              setOverrideAction('REJECT');
+                              setOverrideTarget(c);
+                              setOverrideAccountId('');
+                              setCollaboratorAccountId('');
+                            }}
+                          >
+                            Reject
                           </button>
                         </div>
                       </td>
@@ -280,6 +300,14 @@ export default function EngineeringIntelligencePanel({
                                 </tr>
                               ))}
                             </tbody>
+                            <tfoot>
+                              <tr>
+                                <td colSpan={6} className="st-muted">
+                                  <strong>Formula:</strong> Σ(Score × Weight) / Applicable Weight ({c.applicableWeight}%) ={' '}
+                                  <strong>{c.suitabilityScore}/100</strong> · Confidence: {c.confidenceScore}/100 ({c.confidenceLevel})
+                                </td>
+                              </tr>
+                            </tfoot>
                           </table>
                         </td>
                       </tr>
@@ -301,17 +329,33 @@ export default function EngineeringIntelligencePanel({
 
       {overrideTarget && (
         <div className="st-banner info" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-          <strong>Override Recommendation ({overrideTarget.displayName})</strong>
+          <strong>
+            {overrideAction === 'REJECT'
+              ? `Reject Recommendation (${overrideTarget.displayName})`
+              : `Override Recommendation (${overrideTarget.displayName})`}
+          </strong>
           <div className="st-row">
-            <select className="st-select" value={overrideAccountId} onChange={(e) => setOverrideAccountId(e.target.value)}>
+            {overrideAction !== 'REJECT' && (
+              <select className="st-select" value={overrideAccountId} onChange={(e) => setOverrideAccountId(e.target.value)}>
+                {candidateRanking.eligibleRanked.map((c) => (
+                  <option key={c.accountId} value={c.accountId}>Assignee: {c.displayName} ({c.suitabilityScore}/100)</option>
+                ))}
+              </select>
+            )}
+            <select className="st-select" value={collaboratorAccountId} onChange={(e) => setCollaboratorAccountId(e.target.value)}>
+              <option value="">No collaborator</option>
               {candidateRanking.eligibleRanked.map((c) => (
-                <option key={c.accountId} value={c.accountId}>{c.displayName} ({c.suitabilityScore}/100)</option>
+                <option key={c.accountId} value={c.accountId}>Collaborator: {c.displayName}</option>
               ))}
             </select>
             <input
               className="st-input"
               style={{ flex: 1 }}
-              placeholder="Reason for overriding recommendation (required for audit trail)…"
+              placeholder={
+                overrideAction === 'REJECT'
+                  ? 'Reason for rejecting recommendation (required for audit trail)…'
+                  : 'Reason for overriding recommendation (required for audit trail)…'
+              }
               value={overrideReason}
               onChange={(e) => setOverrideReason(e.target.value)}
             />
@@ -319,13 +363,14 @@ export default function EngineeringIntelligencePanel({
               className="st-btn st-btn-primary"
               disabled={!overrideReason.trim()}
               onClick={() => recordDecision({
-                action: 'OVERRIDE',
+                action: overrideAction,
                 recommendedAccountId: overrideTarget.accountId,
-                chosenAccountId: overrideAccountId,
+                chosenAccountId: overrideAction === 'REJECT' ? null : overrideAccountId,
+                collaboratorAccountIds: collaboratorAccountId ? [collaboratorAccountId] : [],
                 reason: overrideReason.trim(),
               })}
             >
-              Record Override
+              {overrideAction === 'REJECT' ? 'Record Rejection' : 'Record Override'}
             </button>
             <button className="st-btn" onClick={() => setOverrideTarget(null)}>Cancel</button>
           </div>
@@ -395,6 +440,61 @@ export default function EngineeringIntelligencePanel({
               ))}
             </tbody>
           </table>
+
+          <table className="st-table" style={{ fontSize: 12, marginBottom: 10 }}>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Est. Completion</th>
+                <th>Avg Suitability</th>
+                <th>Max Engineer Load</th>
+                <th>Independence</th>
+                <th>Risks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['balanced', 'Balanced'],
+                ['expertise_first', 'Expertise-First'],
+                ['deadline_first', 'Deadline-First'],
+              ].map(([k, label]) => {
+                const sc = scenarios[k];
+                if (!sc) return null;
+                return (
+                  <tr key={k} style={scenarioKey === k ? { background: 'var(--panel-sunken)' } : undefined}>
+                    <td><strong>{label}</strong></td>
+                    <td className="st-mono">{sc.estimatedTotalCompletionHours}h</td>
+                    <td className="st-mono">{sc.avgSuitabilityScore}/100</td>
+                    <td className="st-mono">{sc.maxProjectedWorkloadHours}h</td>
+                    <td>
+                      <span className={`st-badge ${sc.independenceCompliant ? 'ok' : 'err'}`}>
+                        {sc.independenceCompliant ? 'Compliant' : 'Gap'}
+                      </span>
+                    </td>
+                    <td className="st-muted">{(sc.bottlenecksAndRisks || []).length}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {scenarioComparison && scenarioComparison.comparisonSummary && (
+            <div className="st-muted" style={{ fontSize: 11, marginBottom: 8 }}>
+              {scenarioKey === 'expertise_first' && scenarioComparison.comparisonSummary.expertiseDiffs.length > 0 && (
+                <div>
+                  <strong>Differs from Balanced:</strong>{' '}
+                  {scenarioComparison.comparisonSummary.expertiseDiffs.map((d) => d.reason).join(' · ')}
+                </div>
+              )}
+              {scenarioKey === 'deadline_first' && scenarioComparison.comparisonSummary.deadlineDiffs.length > 0 && (
+                <div>
+                  <strong>Differs from Balanced:</strong>{' '}
+                  {scenarioComparison.comparisonSummary.deadlineDiffs.map((d) => d.reason).join(' · ')}
+                </div>
+              )}
+              <div>{scenarioComparison.comparisonSummary.note}</div>
+            </div>
+          )}
 
           {activeScenario.bottlenecksAndRisks && activeScenario.bottlenecksAndRisks.length > 0 && (
             <div className="st-banner warn" style={{ marginTop: 8, fontSize: 12 }}>

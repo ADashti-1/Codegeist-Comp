@@ -32773,10 +32773,13 @@ Not in safety scope.`;
     issueKey,
     ruleId,
     initialIntelligence = null,
+    initialDecisionHistory = [],
     onBuildWorkflow = null,
     onApplyScenario = null
   }) {
-    const [data, setData] = (0, import_react4.useState)(initialIntelligence ? { intelligence: initialIntelligence, decisionHistory: [] } : null);
+    const [data, setData] = (0, import_react4.useState)(
+      initialIntelligence ? { intelligence: initialIntelligence, decisionHistory: initialDecisionHistory || [] } : null
+    );
     const [loading, setLoading] = (0, import_react4.useState)(!initialIntelligence);
     const [profileId, setProfileId] = (0, import_react4.useState)(initialIntelligence && initialIntelligence.weightingProfileId || "balanced");
     const [customWeights, setCustomWeights] = (0, import_react4.useState)(initialIntelligence && initialIntelligence.appliedWeights || null);
@@ -32784,7 +32787,9 @@ Not in safety scope.`;
     const [expandedId, setExpandedId] = (0, import_react4.useState)(null);
     const [scenarioKey, setScenarioKey] = (0, import_react4.useState)("balanced");
     const [overrideTarget, setOverrideTarget] = (0, import_react4.useState)(null);
+    const [overrideAction, setOverrideAction] = (0, import_react4.useState)("OVERRIDE");
     const [overrideAccountId, setOverrideAccountId] = (0, import_react4.useState)("");
+    const [collaboratorAccountId, setCollaboratorAccountId] = (0, import_react4.useState)("");
     const [overrideReason, setOverrideReason] = (0, import_react4.useState)("");
     const [showHistory, setShowHistory] = (0, import_react4.useState)(false);
     const [msg, setMsg] = (0, import_react4.useState)(null);
@@ -32812,7 +32817,7 @@ Not in safety scope.`;
       if (initialIntelligence && initialIntelligence.issueKey === issueKey) {
         setData((prev) => ({
           intelligence: initialIntelligence,
-          decisionHistory: prev && prev.decisionHistory || []
+          decisionHistory: initialDecisionHistory.length ? initialDecisionHistory : prev && prev.decisionHistory || []
         }));
         setProfileId(initialIntelligence.weightingProfileId);
         setCustomWeights(initialIntelligence.appliedWeights);
@@ -32839,7 +32844,7 @@ Not in safety scope.`;
         setMsg({ type: "err", text: res.error });
       }
     };
-    const recordDecision = async ({ action, recommendedAccountId, chosenAccountId, reason, taskId = null }) => {
+    const recordDecision = async ({ action, recommendedAccountId, chosenAccountId, collaboratorAccountIds = [], reason, taskId = null }) => {
       const res = await callBackend("recordIntelligenceDecision", {
         issueKey,
         ruleId,
@@ -32847,6 +32852,7 @@ Not in safety scope.`;
         action,
         recommendedAccountId,
         chosenAccountId,
+        collaboratorAccountIds,
         reason,
         profileId,
         weightsSnapshot: intel ? intel.appliedWeights : null
@@ -32854,6 +32860,7 @@ Not in safety scope.`;
       if (res.ok) {
         setMsg({ type: "ok", text: `Recorded ${action} decision in audit history.` });
         setOverrideTarget(null);
+        setCollaboratorAccountId("");
         setOverrideReason("");
         setData((prev) => prev ? { ...prev, decisionHistory: res.data.decisionHistory } : prev);
       } else {
@@ -32980,10 +32987,25 @@ Not in safety scope.`;
                     {
                       className: "st-btn",
                       onClick: () => {
+                        setOverrideAction("OVERRIDE");
                         setOverrideTarget(c);
                         setOverrideAccountId(c.accountId);
+                        setCollaboratorAccountId("");
                       },
                       children: "Override"
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                    "button",
+                    {
+                      className: "st-btn",
+                      onClick: () => {
+                        setOverrideAction("REJECT");
+                        setOverrideTarget(c);
+                        setOverrideAccountId("");
+                        setCollaboratorAccountId("");
+                      },
+                      children: "Reject"
                     }
                   )
                 ] }) })
@@ -33007,7 +33029,23 @@ Not in safety scope.`;
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-mono", children: f.applicable ? f.contribution : "\u2014" }),
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: f.evidenceKeys.length > 0 ? f.evidenceKeys.slice(0, 4).map((k) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-link", style: { marginRight: 6 }, onClick: () => openJiraIssue(k), children: k }, k)) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "st-muted", children: "None" }) }),
                   /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-muted", children: f.explanation })
-                ] }, f.key)) })
+                ] }, f.key)) }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tfoot", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { colSpan: 6, className: "st-muted", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: "Formula:" }),
+                  " \u03A3(Score \xD7 Weight) / Applicable Weight (",
+                  c.applicableWeight,
+                  "%) =",
+                  " ",
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
+                    c.suitabilityScore,
+                    "/100"
+                  ] }),
+                  " \xB7 Confidence: ",
+                  c.confidenceScore,
+                  "/100 (",
+                  c.confidenceLevel,
+                  ")"
+                ] }) }) })
               ] }) }) })
             ] }, c.accountId);
           }) })
@@ -33019,24 +33057,28 @@ Not in safety scope.`;
         ] })
       ] }),
       overrideTarget && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-banner info", style: { flexDirection: "column", alignItems: "stretch", gap: 8 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
-          "Override Recommendation (",
-          overrideTarget.displayName,
-          ")"
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: overrideAction === "REJECT" ? `Reject Recommendation (${overrideTarget.displayName})` : `Override Recommendation (${overrideTarget.displayName})` }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("select", { className: "st-select", value: overrideAccountId, onChange: (e) => setOverrideAccountId(e.target.value), children: candidateRanking.eligibleRanked.map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: c.accountId, children: [
+          overrideAction !== "REJECT" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("select", { className: "st-select", value: overrideAccountId, onChange: (e) => setOverrideAccountId(e.target.value), children: candidateRanking.eligibleRanked.map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: c.accountId, children: [
+            "Assignee: ",
             c.displayName,
             " (",
             c.suitabilityScore,
             "/100)"
           ] }, c.accountId)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("select", { className: "st-select", value: collaboratorAccountId, onChange: (e) => setCollaboratorAccountId(e.target.value), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "", children: "No collaborator" }),
+            candidateRanking.eligibleRanked.map((c) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("option", { value: c.accountId, children: [
+              "Collaborator: ",
+              c.displayName
+            ] }, c.accountId))
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
             "input",
             {
               className: "st-input",
               style: { flex: 1 },
-              placeholder: "Reason for overriding recommendation (required for audit trail)\u2026",
+              placeholder: overrideAction === "REJECT" ? "Reason for rejecting recommendation (required for audit trail)\u2026" : "Reason for overriding recommendation (required for audit trail)\u2026",
               value: overrideReason,
               onChange: (e) => setOverrideReason(e.target.value)
             }
@@ -33047,12 +33089,13 @@ Not in safety scope.`;
               className: "st-btn st-btn-primary",
               disabled: !overrideReason.trim(),
               onClick: () => recordDecision({
-                action: "OVERRIDE",
+                action: overrideAction,
                 recommendedAccountId: overrideTarget.accountId,
-                chosenAccountId: overrideAccountId,
+                chosenAccountId: overrideAction === "REJECT" ? null : overrideAccountId,
+                collaboratorAccountIds: collaboratorAccountId ? [collaboratorAccountId] : [],
                 reason: overrideReason.trim()
               }),
-              children: "Record Override"
+              children: overrideAction === "REJECT" ? "Record Rejection" : "Record Override"
             }
           ),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "st-btn", onClick: () => setOverrideTarget(null), children: "Cancel" })
@@ -33118,6 +33161,54 @@ Not in safety scope.`;
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-muted", children: a.reason })
           ] }, a.taskId)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "st-table", style: { fontSize: 12, marginBottom: 10 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Strategy" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Est. Completion" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Avg Suitability" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Max Engineer Load" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Independence" }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "Risks" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: [
+            ["balanced", "Balanced"],
+            ["expertise_first", "Expertise-First"],
+            ["deadline_first", "Deadline-First"]
+          ].map(([k, label]) => {
+            const sc = scenarios[k];
+            if (!sc) return null;
+            return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { style: scenarioKey === k ? { background: "var(--panel-sunken)" } : void 0, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: label }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { className: "st-mono", children: [
+                sc.estimatedTotalCompletionHours,
+                "h"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { className: "st-mono", children: [
+                sc.avgSuitabilityScore,
+                "/100"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { className: "st-mono", children: [
+                sc.maxProjectedWorkloadHours,
+                "h"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `st-badge ${sc.independenceCompliant ? "ok" : "err"}`, children: sc.independenceCompliant ? "Compliant" : "Gap" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "st-muted", children: (sc.bottlenecksAndRisks || []).length })
+            ] }, k);
+          }) })
+        ] }),
+        scenarioComparison && scenarioComparison.comparisonSummary && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "st-muted", style: { fontSize: 11, marginBottom: 8 }, children: [
+          scenarioKey === "expertise_first" && scenarioComparison.comparisonSummary.expertiseDiffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: "Differs from Balanced:" }),
+            " ",
+            scenarioComparison.comparisonSummary.expertiseDiffs.map((d) => d.reason).join(" \xB7 ")
+          ] }),
+          scenarioKey === "deadline_first" && scenarioComparison.comparisonSummary.deadlineDiffs.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: "Differs from Balanced:" }),
+            " ",
+            scenarioComparison.comparisonSummary.deadlineDiffs.map((d) => d.reason).join(" \xB7 ")
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: scenarioComparison.comparisonSummary.note })
         ] }),
         activeScenario.bottlenecksAndRisks && activeScenario.bottlenecksAndRisks.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "st-banner warn", style: { marginTop: 8, fontSize: 12 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: "Risks / Bottlenecks:" }),
@@ -33709,6 +33800,7 @@ Not in safety scope.`;
             issueKey: proposal.plan.findingKey,
             ruleId: proposal.plan.ruleId,
             initialIntelligence: proposal.engineeringIntelligence,
+            initialDecisionHistory: proposal.decisionHistory || [],
             onApplyScenario: (scenario) => {
               const byId = new Map((scenario.assignments || []).map((a) => [a.taskId, a]));
               setProposal((prev) => {

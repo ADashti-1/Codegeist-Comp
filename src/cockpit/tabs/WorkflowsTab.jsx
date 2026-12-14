@@ -217,6 +217,7 @@ export default function WorkflowsTab({ readiness, activeWorkflows, initialTarget
             issueKey={proposal.plan.findingKey}
             ruleId={proposal.plan.ruleId}
             initialIntelligence={proposal.engineeringIntelligence}
+            initialDecisionHistory={proposal.decisionHistory || []}
             onApplyScenario={(scenario) => {
               const byId = new Map((scenario.assignments || []).map((a) => [a.taskId, a]));
               setProposal((prev) => {
