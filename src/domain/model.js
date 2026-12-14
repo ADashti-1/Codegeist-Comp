@@ -17,6 +17,9 @@
 
 'use strict';
 
+const { SAFETY_RULE_REGISTRY, REGISTRY_VERSION, getRuleById } = require('./safetyRegistry');
+const { evaluateAsilDecomposition } = require('./asilAssurance');
+
 const LEVELS = Object.freeze({
   HAZARD: 0,
   SAFETY_GOAL: 1,
@@ -274,8 +277,23 @@ function isPassedTest(n) {
  */
 function findGaps(graph) {
   const gaps = [];
-  const add = (ruleId, severity, n, message, fix) =>
-    gaps.push({ ruleId, severity, key: n.key, summary: n.summary, level: LEVEL_NAMES[n.level], asil: n.asil || 'n/a', message, fix });
+  const add = (ruleId, severity, n, message, fix, extra = {}) => {
+    const rule = getRuleById(ruleId);
+    gaps.push({
+      ruleId,
+      severity,
+      key: n.key,
+      summary: n.summary,
+      level: LEVEL_NAMES[n.level],
+      asil: n.asil || 'n/a',
+      message,
+      fix,
+      sourceStatus: rule ? rule.sourceStatus : 'DERIVED_ENGINEERING_INTERPRETATION',
+      referenceNote: rule ? rule.referenceNote : '',
+      requiresHumanJudgement: rule ? rule.requiresHumanJudgement : true,
+      ...extra,
+    });
+  };
   const kids = (n, level) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level === level);
   const kidsAtOrBelow = (n, minLevel) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level >= minLevel);
   const highAsil = (n) => n.asil === 'C' || n.asil === 'D';
@@ -326,16 +344,17 @@ function findGaps(graph) {
       if (!n.decomposed) {
         add('ASIL-001', SEVERITY.BLOCKER, n, `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without declared decomposition.`, `Raise to asil-${n.inheritedAsil.toLowerCase()} or document an ASIL decomposition and add the asil-decomposed label.`);
       } else {
-        // ISO 26262-9 Clause 5: decomposition requires at least 2 independent redundant elements under the parent.
-        const parentKeys = [...(graph.parents.get(n.key) || [])];
-        const hasRedundantSibling = parentKeys.some((pk) => {
-          const siblings = [...(graph.children.get(pk) || [])]
-            .map((ck) => graph.nodes.get(ck))
-            .filter((c) => c && c.level === n.level);
-          return siblings.length >= 2;
-        });
-        if (!hasRedundantSibling) {
-          add('ASIL-002', SEVERITY.MAJOR, n, `Incomplete ASIL decomposition: labelled asil-decomposed (ASIL ${n.explicitAsil} under ASIL ${n.inheritedAsil}) but has no redundant sibling element.`, 'ISO 26262-9 requires at least 2 independent redundant elements for ASIL decomposition. Link the redundant sibling requirement.');
+        // Rigorous ASIL decomposition check: pattern + >=2 siblings + FFI/DFA evidence
+        const decomp = evaluateAsilDecomposition(n, graph);
+        if (!decomp.valid) {
+          add(
+            'ASIL-002',
+            SEVERITY.MAJOR,
+            n,
+            decomp.message,
+            'Provide >= 2 redundant sibling elements matching a permitted ASIL decomposition pattern plus FFI/DFA architectural evidence.',
+            { decompositionStatus: decomp.status },
+          );
         }
       }
     }
@@ -349,6 +368,11 @@ function findGaps(graph) {
       const all = [...tests, ...reqTests];
       if (highAsil(n) && all.length > 0 && !all.some(isPassedTest))
         add('IMPL-002', SEVERITY.MAJOR, n, 'Marked done, but none of its verification tests have passed.', 'Run the verification before releasing this change.');
+    }
+
+    // Superseded item still active in safety thread.
+    if ((n.labels || []).includes('fusa-superseded') && (graph.parents.get(n.key).size > 0 || graph.children.get(n.key).size > 0)) {
+      add('TRACE-001', SEVERITY.MINOR, n, 'Superseded item is still linked in an active safety thread.', 'Unlink or replace with the current baseline requirement.');
     }
   }
 
@@ -401,6 +425,7 @@ function assessReadiness(graph) {
   return {
     score,
     verdict,
+    registryVersion: REGISTRY_VERSION,
     blockers,
     majors,
     totalItems: graph.nodes.size,
@@ -541,18 +566,7 @@ function findStaleItems(graph, key, sinceIso) {
     .map((n) => ({ key: n.key, summary: n.summary, updated: n.updated }));
 }
 
-const RULES_CATALOGUE = Object.freeze([
-  { ruleId: 'HAZ-001', severity: 'blocker', clause: 'ISO 26262-3 Cl. 6', title: 'Hazard without Safety Goal', check: 'Every fusa-hazard must link to at least one fusa-safety-goal.' },
-  { ruleId: 'SG-001', severity: 'blocker', clause: 'ISO 26262-3 Cl. 6.4.3', title: 'Safety Goal missing ASIL', check: 'Every fusa-safety-goal must carry an explicit asil-qm/a/b/c/d label.' },
-  { ruleId: 'SG-002', severity: 'blocker', clause: 'ISO 26262-4 Cl. 6', title: 'Safety Goal without FSR', check: 'Every fusa-safety-goal must refine into at least one fusa-fsr.' },
-  { ruleId: 'FSR-001', severity: 'major', clause: 'ISO 26262-4 Cl. 6', title: 'FSR without TSR or Implementation', check: 'Every fusa-fsr must link downstream to a fusa-tsr or implementation.' },
-  { ruleId: 'TSR-001', severity: 'major', clause: 'ISO 26262-6 Cl. 6', title: 'TSR without Implementation', check: 'Every fusa-tsr must link downstream to an implementation item.' },
-  { ruleId: 'VER-001', severity: 'blocker', clause: 'ISO 26262-6 Cl. 9/10', title: 'Requirement without Verification Test', check: 'Every safety requirement must link to at least one fusa-test.' },
-  { ruleId: 'VER-002', severity: 'blocker', clause: 'ISO 26262-6 Cl. 10', title: 'Verification Test Failed', check: 'A linked fusa-test carrying test-failed blocks release readiness.' },
-  { ruleId: 'ASIL-001', severity: 'blocker', clause: 'ISO 26262-9 Cl. 5', title: 'Unexplained ASIL Downgrade', check: 'Child ASIL lower than parent ASIL without asil-decomposed.' },
-  { ruleId: 'ASIL-002', severity: 'major', clause: 'ISO 26262-9 Cl. 5.4', title: 'Incomplete ASIL Decomposition', check: 'asil-decomposed requires >= 2 redundant child branches.' },
-  { ruleId: 'IMPL-001', severity: 'minor', clause: 'ISO 26262-8 Cl. 6', title: 'Untraced Implementation', check: 'Implementation item linked to safety scope without upstream TSR/FSR.' },
-]);
+const RULES_CATALOGUE = SAFETY_RULE_REGISTRY;
 
 module.exports = {
   LEVELS,
@@ -563,6 +577,7 @@ module.exports = {
   REVIEW_POLICY,
   SEVERITY,
   RULES_CATALOGUE,
+  REGISTRY_VERSION,
   levelFromLabels,
   asilFromLabels,
   maxAsil,

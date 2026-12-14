@@ -2,7 +2,9 @@ import { kvs } from '@forge/kvs';
 import * as jira from './jira';
 import * as safety from './safety';
 import { getDevelopmentEvidence, getTeams } from './teamworkGraph';
-import { RULES_CATALOGUE, findGaps } from '../domain/model';
+import { RULES_CATALOGUE, REGISTRY_VERSION, findGaps } from '../domain/model';
+import { mergeOrgPolicy } from '../domain/safetyRegistry';
+import { assessReleaseAssurance } from '../domain/releaseAssurance';
 import { buildExplorerGraph } from '../domain/graphExplorer';
 import { buildLiveChangeImpact } from '../domain/changeImpact';
 import { evaluateEvidenceFreshness, EVIDENCE_STATUS } from '../domain/evidenceFreshness';
@@ -23,6 +25,7 @@ const impactLogKey = (projectKey) => `impact-log:${projectKey}`;
 const workflowsKey = (projectKey) => `workflows:${projectKey}`;
 const intelWeightsKey = (projectKey) => `intel-weights:${projectKey}`;
 const intelDecisionsKey = (projectKey) => `intel-decisions:${projectKey}`;
+const safetyPolicyKey = (projectKey) => `safety-policy:${projectKey}`;
 
 async function getSignOffsMap(graph) {
   const keys = [...graph.nodes.keys()];
@@ -37,7 +40,7 @@ async function getSignOffsMap(graph) {
  */
 export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as = 'user' }) {
   const key = jira.normaliseProjectKey(projectKey);
-  const [readiness, graph, evidenceHistory, savedGsn, twinScenarios, actionLog, impactHistory, activeWorkflows, investigationHistory] = await Promise.all([
+  const [readiness, graph, evidenceHistory, savedGsn, twinScenarios, actionLog, impactHistory, activeWorkflows, investigationHistory, savedPolicy] = await Promise.all([
     safety.projectReadiness({ projectKey: key, fixVersion, as }),
     jira.loadGraph({ projectKey: key, fixVersion: fixVersion || undefined, as }),
     kvs.get(evidenceKey(key)).catch(() => []),
@@ -47,6 +50,7 @@ export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as =
     kvs.get(impactLogKey(key)).catch(() => []),
     kvs.get(workflowsKey(key)).catch(() => []),
     kvs.get(investigationsKey(key)).catch(() => []),
+    kvs.get(safetyPolicyKey(key)).catch(() => null),
   ]);
 
   const signOffsByKey = await getSignOffsMap(graph);
@@ -57,9 +61,20 @@ export async function getWorkspaceBundle({ projectKey, fixVersion, cloudId, as =
   const gsnProposals = generateGsnProposals(gsn, graph, freshness);
 
   const explorer = buildExplorerGraph(graph, readiness.gaps, gsn.nodes || []);
+  const safetyPolicy = mergeOrgPolicy(savedPolicy);
+  const releaseAssurance = assessReleaseAssurance({
+    graph,
+    readiness,
+    freshnessItems: freshness.items,
+    gsnDoc: gsn,
+    policy: safetyPolicy,
+  });
 
   return {
     readiness,
+    releaseAssurance,
+    safetyPolicy,
+    registryVersion: REGISTRY_VERSION,
     explorer,
     freshness,
     gsn,
@@ -647,4 +662,19 @@ export async function recordIntelligenceDecision({
     recorded: true,
     decisionHistory: updated.filter((d) => !d.issueKey || d.issueKey === key).slice(0, 30),
   };
+}
+
+export async function saveSafetyPolicy({ projectKey, policy, as = 'user' }) {
+  const pKey = jira.normaliseProjectKey(projectKey);
+  const me = await jira.getMyself();
+  const existing = await kvs.get(safetyPolicyKey(pKey)).catch(() => null);
+  const nextVersion = ((existing && existing.policyVersion) || 1) + 1;
+  const merged = mergeOrgPolicy({
+    ...(policy || {}),
+    policyVersion: nextVersion,
+    updatedAt: new Date().toISOString(),
+    updatedBy: me.displayName,
+  });
+  await kvs.set(safetyPolicyKey(pKey), merged);
+  return { saved: true, safetyPolicy: merged };
 }

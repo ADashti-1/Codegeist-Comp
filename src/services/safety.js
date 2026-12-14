@@ -1,5 +1,6 @@
 import { kvs } from '@forge/kvs';
-import { analyzeImpact, assessReadiness, findStaleItems, threadFor, traceMatrix, LEVELS } from '../domain/model';
+import { analyzeImpact, assessReadiness, findStaleItems, threadFor, traceMatrix, LEVELS, REGISTRY_VERSION } from '../domain/model';
+import { assessReviewerIndependence } from '../domain/independenceAssurance';
 import { DEMO_ITEMS, DEMO_LABEL } from '../domain/demo-data';
 import * as jira from './jira';
 import { checkIndependence, getGraphContext } from './teamworkGraph';
@@ -328,7 +329,10 @@ export async function quickFixFinding({ issueKey, ruleId, asil, as = 'user' }) {
   }
 
   if (ruleId === 'SG-001') {
-    const target = String(asil || 'D').toUpperCase();
+    if (!asil) {
+      throw new jira.UserError('SG-001 requires an explicit HARA-justified ASIL (QM, A, B, C, or D). SafetyThread will not silently assign asil-d.');
+    }
+    const target = String(asil).toUpperCase();
     const newLabel = `asil-${target.toLowerCase()}`;
     await jira.addLabels(key, [newLabel], { as });
     return { fixed: true, ruleId, issueKey: key, action: `Added ${newLabel} label to ${key}.` };
@@ -376,11 +380,20 @@ export async function exportSafetyCase({ projectKey, fixVersion, as = 'user' }) 
   const lines = [
     `# SafetyThread ISO 26262 Safety Case Report — ${r.projectKey}${r.fixVersion ? ` (${r.fixVersion})` : ''}`,
     '',
+    '> **Engineering Support Disclaimer:** This report is an engineering traceability and assurance summary. It does **not** constitute formal ISO 26262 safety approval, homologation, or release certification.',
+    '',
     `- **Generated:** ${new Date().toISOString()}`,
+    `- **Rule Registry Version:** ${REGISTRY_VERSION}`,
     `- **Verdict:** ${r.verdict} (${r.score}/100)`,
     `- **Blocking findings:** ${r.blockers} | **Major findings:** ${r.majors}`,
     `- **Verification coverage:** ${r.verifiedRequirementCount}/${r.requirementCount} (${r.verificationCoverage}%)`,
     `- **Tests:** ${r.tests.passed} passed / ${r.tests.failed} failed / ${r.tests.pending} pending`,
+    '',
+    '## GSN-Informed Safety Argument Summary',
+    '',
+    `- **Top Claim (G1):** ${r.projectKey} system safety goals are traced and verified.`,
+    `- **Strategy (S1):** Argument over each HARA Safety Goal, ASIL inheritance/decomposition, and verification evidence.`,
+    `- **Unresolved Defeaters:** ${r.blockers} blocker(s) and ${r.majors} major finding(s) must be resolved or dispositioned.`,
     '',
     '## Traceability Matrix by Safety Goal',
     '',

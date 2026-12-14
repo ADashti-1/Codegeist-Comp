@@ -1,6 +1,6 @@
 'use strict';
 
-const { LEVELS, findGaps } = require('./model');
+const { LEVELS, findGaps, descendants } = require('./model');
 
 const GSN_TYPES = {
   GOAL: 'GOAL',
@@ -76,11 +76,8 @@ function buildStarterGsn(graph, projectKey) {
     });
     edges.push({ id: `S1->${gid}`, source: 'S1', target: gid, kind: 'supportedBy' });
 
-    const linkedTests = tests.filter((t) => {
-      // Attach tests that share the same safety goal thread
-      return [...(graph.parents.get(t.key) || [])].length > 0;
-    });
-    const t = linkedTests[idx];
+    const goalTests = descendants(graph, g.key).filter((d) => d.level === LEVELS.VERIFICATION);
+    const t = goalTests[0];
     if (t) {
       const sid = `Sn-${t.key}`;
       nodes.push({

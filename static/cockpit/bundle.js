@@ -1092,7 +1092,7 @@
             }
             return dispatcher.useContext(Context);
           }
-          function useState12(initialState) {
+          function useState13(initialState) {
             var dispatcher = resolveDispatcher();
             return dispatcher.useState(initialState);
           }
@@ -1895,7 +1895,7 @@
           exports.useMemo = useMemo3;
           exports.useReducer = useReducer;
           exports.useRef = useRef;
-          exports.useState = useState12;
+          exports.useState = useState13;
           exports.useSyncExternalStore = useSyncExternalStore;
           exports.useTransition = useTransition;
           exports.version = ReactVersion;
@@ -30590,10 +30590,464 @@ Please see https://iframe-resizer.com/upgrade for more details.
     }
   });
 
+  // src/domain/safetyRegistry.js
+  var require_safetyRegistry = __commonJS({
+    "src/domain/safetyRegistry.js"(exports, module) {
+      "use strict";
+      var REGISTRY_VERSION = "2026.1-assurance";
+      var SOURCE_STATUS = Object.freeze({
+        VERIFIED_AUTHORITATIVE: "VERIFIED_AUTHORITATIVE",
+        DERIVED_ENGINEERING_INTERPRETATION: "DERIVED_ENGINEERING_INTERPRETATION",
+        CONFIGURABLE_ORGANISATIONAL_POLICY: "CONFIGURABLE_ORGANISATIONAL_POLICY",
+        PROVISIONAL_PENDING_VERIFICATION: "PROVISIONAL_PENDING_VERIFICATION"
+      });
+      var SAFETY_RULE_REGISTRY = Object.freeze([
+        {
+          ruleId: "HAZ-001",
+          name: "Hazard without Safety Goal",
+          title: "Hazard without Safety Goal",
+          description: "Every identified hazard (fusa-hazard) must be mitigated by at least one safety goal (fusa-safety-goal).",
+          isoPart: "ISO 26262 Part 3 (Concept Phase)",
+          clause: "Part 3 \xB7 HARA (Derived)",
+          referenceNote: "Derived engineering interpretation of HARA-to-safety-goal traceability; licensed ISO text not redistributed.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Concept Phase (HARA)",
+          applicableWorkProducts: ["Hazard Analysis and Risk Assessment", "Safety Goals"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Issue carries fusa-hazard label.",
+          requiredEvidence: "Linked fusa-safety-goal issue.",
+          severity: "blocker",
+          configurable: false,
+          rationale: "Unmitigated hazards leave vehicle-level risk unaddressed.",
+          limitations: "Does not validate completeness of operational situations or HARA S/E/C ratings.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Every fusa-hazard must link to at least one fusa-safety-goal."
+        },
+        {
+          ruleId: "SG-001",
+          name: "Safety Goal missing ASIL",
+          title: "Safety Goal missing ASIL",
+          description: "Every safety goal must carry an explicit ASIL classification derived from HARA.",
+          isoPart: "ISO 26262 Part 3 (Concept Phase)",
+          clause: "Part 3 \xB7 ASIL Determination (Derived)",
+          referenceNote: "Derived engineering interpretation; ASIL must be justified by HARA S/E/C parameters.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Concept Phase (HARA)",
+          applicableWorkProducts: ["Safety Goals", "HARA"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Issue carries fusa-safety-goal label.",
+          requiredEvidence: "Explicit asil-qm/a/b/c/d label plus HARA justification.",
+          severity: "blocker",
+          configurable: false,
+          rationale: "Downstream safety requirements and confirmation measures depend on ASIL.",
+          limitations: "Label alone does not prove HARA S/E/C correctness; engineer confirmation required.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Every fusa-safety-goal must carry an explicit asil-qm/a/b/c/d label."
+        },
+        {
+          ruleId: "SG-002",
+          name: "Safety Goal without FSR",
+          title: "Safety Goal without FSR",
+          description: "Every safety goal must be refined into at least one Functional Safety Requirement.",
+          isoPart: "ISO 26262 Part 3 (Functional Safety Concept)",
+          clause: "Part 3 \xB7 FSC (Derived)",
+          referenceNote: "Derived engineering interpretation of Safety Goal to FSR refinement.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Concept Phase (FSC)",
+          applicableWorkProducts: ["Functional Safety Concept"],
+          asilApplicability: ["A", "B", "C", "D"],
+          preconditions: "Issue carries fusa-safety-goal label.",
+          requiredEvidence: "Linked fusa-fsr issue.",
+          severity: "blocker",
+          configurable: false,
+          rationale: "Safety goals must be allocated to functional safety requirements.",
+          limitations: "Does not verify semantic completeness of the functional safety concept.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Every fusa-safety-goal must refine into at least one fusa-fsr."
+        },
+        {
+          ruleId: "FSR-001",
+          name: "FSR without TSR or Implementation",
+          title: "FSR without TSR or Implementation",
+          description: "Every Functional Safety Requirement must refine into a Technical Safety Requirement or implementation.",
+          isoPart: "ISO 26262 Part 4 (System Development)",
+          clause: "Part 4 \xB7 TSC (Derived)",
+          referenceNote: "Derived engineering interpretation of FSC-to-TSC allocation.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "System Design",
+          applicableWorkProducts: ["Technical Safety Concept", "System Architecture"],
+          asilApplicability: ["A", "B", "C", "D"],
+          preconditions: "Issue carries fusa-fsr label.",
+          requiredEvidence: "Linked fusa-tsr or implementation work item.",
+          severity: "major",
+          configurable: true,
+          rationale: "Ensures functional safety requirements are realised in system/technical design.",
+          limitations: "Severity escalates to blocker for ASIL C/D.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Every fusa-fsr must link downstream to a fusa-tsr or implementation."
+        },
+        {
+          ruleId: "TSR-001",
+          name: "TSR without Implementation",
+          title: "TSR without Implementation",
+          description: "Every Technical Safety Requirement must link to an implementing work item.",
+          isoPart: "ISO 26262 Part 4 / Part 6",
+          clause: "Part 4/6 \xB7 Implementation Trace (Derived)",
+          referenceNote: "Derived engineering interpretation of requirement-to-implementation traceability.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Hardware / Software Development",
+          applicableWorkProducts: ["Software/Hardware Design & Implementation"],
+          asilApplicability: ["A", "B", "C", "D"],
+          preconditions: "Issue carries fusa-tsr label.",
+          requiredEvidence: "Linked implementation issue.",
+          severity: "major",
+          configurable: true,
+          rationale: "Prevents unimplemented technical safety requirements.",
+          limitations: "Severity escalates to blocker for ASIL C/D.",
+          requiresHumanJudgement: false,
+          lastReviewedDate: "2026-12-14",
+          check: "Every fusa-tsr must link downstream to an implementation item."
+        },
+        {
+          ruleId: "VER-001",
+          name: "Requirement without Verification Test",
+          title: "Requirement without Verification Test",
+          description: "Every safety requirement (FSR/TSR) must link to at least one verification activity.",
+          isoPart: "ISO 26262 Part 4 / Part 6",
+          clause: "Part 4/6 \xB7 Verification (Derived)",
+          referenceNote: "Derived engineering interpretation of requirement verification.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Verification & Testing",
+          applicableWorkProducts: ["Verification Plan", "Test Specification"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Issue is FSR or TSR.",
+          requiredEvidence: "Linked fusa-test issue.",
+          severity: "blocker",
+          configurable: true,
+          rationale: "Requirements without verification cannot demonstrate safety compliance.",
+          limitations: "Presence of a Jira test link does not prove test adequacy.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Every safety requirement must link to at least one fusa-test."
+        },
+        {
+          ruleId: "VER-002",
+          name: "Verification Test Failed",
+          title: "Verification Test Failed",
+          description: "A linked verification test marked test-failed blocks release readiness.",
+          isoPart: "ISO 26262 Part 4 / Part 6",
+          clause: "Part 4/6 \xB7 Verification Result (Derived)",
+          referenceNote: "Derived engineering interpretation.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Verification & Testing",
+          applicableWorkProducts: ["Verification Report"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Linked fusa-test has test-failed label.",
+          requiredEvidence: "Defect resolution and passing re-verification.",
+          severity: "blocker",
+          configurable: false,
+          rationale: "Failed safety verification indicates an unresolved defect.",
+          limitations: "Relies on test-failed label or recorded FAILED evidence.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "A linked fusa-test carrying test-failed blocks release readiness."
+        },
+        {
+          ruleId: "VER-003",
+          name: "ASIL C/D Requirement Missing Passed Verification",
+          title: "ASIL C/D Requirement Missing Passed Verification",
+          description: "ASIL C/D requirements must have at least one passed verification.",
+          isoPart: "ISO 26262 Part 4 / Part 6",
+          clause: "Part 4/6 \xB7 High-ASIL Verification (Policy)",
+          referenceNote: "Organisational release policy for ASIL C/D items.",
+          sourceStatus: SOURCE_STATUS.CONFIGURABLE_ORGANISATIONAL_POLICY,
+          lifecyclePhase: "Verification & Testing",
+          applicableWorkProducts: ["Verification Report"],
+          asilApplicability: ["C", "D"],
+          preconditions: "ASIL C or D requirement with linked tests, none passed.",
+          requiredEvidence: "Passed verification execution with version/configuration.",
+          severity: "major",
+          configurable: true,
+          rationale: "Prevents releasing ASIL C/D requirements with only pending tests.",
+          limitations: "Jira Done status alone is insufficient without execution/version evidence.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "ASIL C/D requirement must have at least one passed verification test."
+        },
+        {
+          ruleId: "ASIL-001",
+          name: "Unexplained ASIL Downgrade",
+          title: "Unexplained ASIL Downgrade",
+          description: "Child element carries a lower ASIL than its parent without declared ASIL decomposition.",
+          isoPart: "ISO 26262 Part 9 (ASIL-oriented analyses)",
+          clause: "Part 9 \xB7 ASIL Tailoring/Decomposition (Derived)",
+          referenceNote: "Derived engineering interpretation of ASIL inheritance and decomposition.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Concept / System / Software",
+          applicableWorkProducts: ["Safety Requirements", "Architecture"],
+          asilApplicability: ["A", "B", "C", "D"],
+          preconditions: "Explicit child ASIL < inherited parent ASIL without asil-decomposed.",
+          requiredEvidence: "Either raise ASIL to match parent or provide valid decomposition evidence.",
+          severity: "blocker",
+          configurable: false,
+          rationale: "Silent ASIL downgrades undermine safety integrity.",
+          limitations: "Assumes parent-child Jira link represents requirement refinement.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Child ASIL lower than parent ASIL without asil-decomposed."
+        },
+        {
+          ruleId: "ASIL-002",
+          name: "Incomplete ASIL Decomposition",
+          title: "Incomplete ASIL Decomposition",
+          description: "Declared ASIL decomposition requires valid algebraic pattern, >=2 independent elements, and FFI/DFA architectural evidence.",
+          isoPart: "ISO 26262 Part 9 (ASIL Decomposition)",
+          clause: "Part 9 \xB7 Decomposition Evidence (Derived)",
+          referenceNote: "Derived engineering interpretation; two child issues alone never establish valid decomposition.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "System / Software Architecture",
+          applicableWorkProducts: ["Dependent Failure Analysis (DFA)", "Freedom from Interference (FFI)"],
+          asilApplicability: ["A", "B", "C", "D"],
+          preconditions: "Item carries asil-decomposed label.",
+          requiredEvidence: "Permitted ASIL pair + >=2 redundant elements + architectural/FFI/DFA evidence.",
+          severity: "major",
+          configurable: true,
+          rationale: "Prevents rubber-stamping ASIL decomposition without independence/FFI proof.",
+          limitations: "Requires qualified safety engineer confirmation of architectural separation.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "asil-decomposed requires permitted pattern, >=2 siblings, and FFI/DFA evidence."
+        },
+        {
+          ruleId: "IMPL-001",
+          name: "Untraced Implementation",
+          title: "Untraced Implementation",
+          description: "Implementation item in safety scope has no upstream safety requirement.",
+          isoPart: "ISO 26262 Part 8 (Traceability)",
+          clause: "Part 8 \xB7 Bidirectional Traceability (Derived)",
+          referenceNote: "Derived engineering interpretation.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "Implementation",
+          applicableWorkProducts: ["Implementation", "Traceability Matrix"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Implementation node has 0 upstream parents.",
+          requiredEvidence: "Link to upstream TSR/FSR or remove from safety scope.",
+          severity: "major",
+          configurable: true,
+          rationale: "Untraced implementation may introduce unspecified safety-relevant behaviour.",
+          limitations: "Only checks items already linked into safety scope.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Implementation item linked to safety scope without upstream TSR/FSR."
+        },
+        {
+          ruleId: "IMPL-002",
+          name: "Done ASIL C/D Implementation Without Passed Verification",
+          title: "Done ASIL C/D Implementation Without Passed Verification",
+          description: "ASIL C/D implementation marked Done while linked verification has not passed.",
+          isoPart: "ISO 26262 Part 6 / Part 8",
+          clause: "Part 6/8 \xB7 Release Readiness (Policy)",
+          referenceNote: "Organisational policy preventing premature completion.",
+          sourceStatus: SOURCE_STATUS.CONFIGURABLE_ORGANISATIONAL_POLICY,
+          lifecyclePhase: "Verification & Release",
+          applicableWorkProducts: ["Implementation", "Verification Report"],
+          asilApplicability: ["C", "D"],
+          preconditions: "ASIL C/D implementation Done with unpassed tests.",
+          requiredEvidence: "Passed verification execution.",
+          severity: "major",
+          configurable: true,
+          rationale: "Completion of code without passing verification leaves safety unconfirmed.",
+          limitations: "Depends on Jira status accuracy.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Done ASIL C/D implementation must have passed verification."
+        },
+        {
+          ruleId: "TRACE-001",
+          name: "Superseded Item Active in Safety Thread",
+          title: "Superseded Item Active in Safety Thread",
+          description: "An item labelled fusa-superseded is still linked in an active safety thread.",
+          isoPart: "ISO 26262 Part 8 (Configuration Management)",
+          clause: "Part 8 \xB7 Configuration Status (Derived)",
+          referenceNote: "Derived engineering interpretation of configuration management.",
+          sourceStatus: SOURCE_STATUS.DERIVED_ENGINEERING_INTERPRETATION,
+          lifecyclePhase: "All Lifecycle Phases",
+          applicableWorkProducts: ["Requirements", "Traceability Matrix"],
+          asilApplicability: ["QM", "A", "B", "C", "D"],
+          preconditions: "Node carries fusa-superseded label and has active links.",
+          requiredEvidence: "Unlink or replace with current baseline item.",
+          severity: "minor",
+          configurable: true,
+          rationale: "Superseded requirements must not be treated as current.",
+          limitations: "Relies on fusa-superseded label.",
+          requiresHumanJudgement: true,
+          lastReviewedDate: "2026-12-14",
+          check: "Superseded items should not remain active in current safety traces."
+        }
+      ]);
+      var DEFAULT_ORG_POLICY = Object.freeze({
+        policyVersion: 1,
+        requireHSMVerificationEvidence: true,
+        enforceDecompositionArchitecturalEvidence: true,
+        blockReleaseOnStaleEvidence: true,
+        asilIndependencePolicy: {
+          D: { reviewers: 2, requiredLevel: "I3_INDEPENDENT_ORG", independence: "Independent safety assessor (different organisation/reporting line) + peer review", label: "Independent assessment (I3)" },
+          C: { reviewers: 2, requiredLevel: "I2_INDEPENDENT_TEAM", independence: "Independent reviewer from a different team + peer review", label: "Cross-team review (I2)" },
+          B: { reviewers: 1, requiredLevel: "I1_INDEPENDENT_PERSON", independence: "Peer review by someone other than the author", label: "Peer review (I1)" },
+          A: { reviewers: 1, requiredLevel: "I1_INDEPENDENT_PERSON", independence: "Peer review by someone other than the author", label: "Peer review (I1)" },
+          QM: { reviewers: 1, requiredLevel: "I0_PEER", independence: "Standard team review", label: "Standard review (I0)" }
+        }
+      });
+      function mergeOrgPolicy(savedPolicy = null) {
+        if (!savedPolicy || typeof savedPolicy !== "object") return { ...DEFAULT_ORG_POLICY };
+        return {
+          ...DEFAULT_ORG_POLICY,
+          ...savedPolicy,
+          asilIndependencePolicy: {
+            ...DEFAULT_ORG_POLICY.asilIndependencePolicy,
+            ...savedPolicy.asilIndependencePolicy || {}
+          }
+        };
+      }
+      function getRuleById(ruleId) {
+        return SAFETY_RULE_REGISTRY.find((r) => r.ruleId === ruleId) || null;
+      }
+      module.exports = {
+        REGISTRY_VERSION,
+        SOURCE_STATUS,
+        SAFETY_RULE_REGISTRY,
+        DEFAULT_ORG_POLICY,
+        mergeOrgPolicy,
+        getRuleById
+      };
+    }
+  });
+
+  // src/domain/asilAssurance.js
+  var require_asilAssurance = __commonJS({
+    "src/domain/asilAssurance.js"(exports, module) {
+      "use strict";
+      var PERMITTED_DECOMPOSITION_PATTERNS = Object.freeze({
+        D: [["C", "A"], ["B", "B"], ["D", "QM"]],
+        C: [["B", "A"], ["C", "QM"]],
+        B: [["A", "A"], ["B", "QM"]],
+        A: [["A", "QM"]]
+      });
+      function evaluateAsilJustification(node) {
+        if (!node || !node.explicitAsil) {
+          return { status: "NO_EXPLICIT_ASIL", hasHaraEvidence: false, explanation: "No explicit ASIL label." };
+        }
+        const labels = node.labels || [];
+        const desc = String(node.descriptionText || "");
+        const hasHaraMarkers = labels.includes("hara-verified") || /\bS[0-3]\b/i.test(desc) && /\bE[0-4]\b/i.test(desc) && /\bC[0-3]\b/i.test(desc);
+        if (hasHaraMarkers) {
+          return {
+            status: "HARA_EVIDENCE_PRESENT",
+            hasHaraEvidence: true,
+            explanation: `ASIL ${node.explicitAsil} supported by HARA S/E/C parameters or hara-verified marker.`
+          };
+        }
+        return {
+          status: "LABEL_ONLY_REQUIRES_HARA_CONFIRMATION",
+          hasHaraEvidence: false,
+          explanation: `ASIL ${node.explicitAsil} is set via Jira label without HARA S/E/C justification; engineering confirmation required.`
+        };
+      }
+      function pairMatchesPattern(parentAsil, siblingAsils) {
+        const patterns = PERMITTED_DECOMPOSITION_PATTERNS[parentAsil];
+        if (!patterns || siblingAsils.length < 2) return false;
+        for (const pat of patterns) {
+          const [a, b] = pat;
+          if (siblingAsils.includes(a) && siblingAsils.includes(b)) {
+            if (a === b) {
+              if (siblingAsils.filter((x) => x === a).length >= 2) return true;
+            } else {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+      function evaluateAsilDecomposition(node, graph) {
+        const parentKeys = [...graph.parents.get(node.key) || []];
+        const parentAsil = node.inheritedAsil;
+        if (!parentAsil || !PERMITTED_DECOMPOSITION_PATTERNS[parentAsil]) {
+          return {
+            status: "NO_PARENT_ASIL",
+            valid: false,
+            message: "Cannot verify ASIL decomposition without a valid parent ASIL."
+          };
+        }
+        let bestSiblings = [];
+        for (const pk of parentKeys) {
+          const siblings = [...graph.children.get(pk) || []].map((ck) => graph.nodes.get(ck)).filter((c) => c && c.level === node.level);
+          if (siblings.length > bestSiblings.length) bestSiblings = siblings;
+        }
+        if (bestSiblings.length < 2) {
+          return {
+            status: "MISSING_REDUNDANT_SIBLING",
+            valid: false,
+            message: `Incomplete ASIL decomposition: labelled asil-decomposed (ASIL ${node.explicitAsil} under ASIL ${parentAsil}) with fewer than 2 redundant sibling elements.`
+          };
+        }
+        const siblingAsils = bestSiblings.map((s) => s.explicitAsil || s.asil || "QM");
+        if (!pairMatchesPattern(parentAsil, siblingAsils)) {
+          return {
+            status: "INVALID_PATTERN",
+            valid: false,
+            message: `Invalid ASIL decomposition pattern: parent ASIL ${parentAsil} cannot decompose into [${siblingAsils.join(", ")}].`
+          };
+        }
+        const hasArchEvidence = bestSiblings.some((s) => {
+          const ls = s.labels || [];
+          const d = String(s.descriptionText || "").toLowerCase();
+          return ls.includes("ffi-analyzed") || ls.includes("dfa-completed") || ls.includes("arch-independent") || d.includes("freedom from interference") || d.includes("dependent failure analysis") || d.includes("dfa") || d.includes("ffi");
+        });
+        if (!hasArchEvidence) {
+          return {
+            status: "INCOMPLETE_EVIDENCE",
+            valid: false,
+            message: "Decomposition evidence incomplete \u2014 engineering confirmation required (missing FFI / DFA / architectural independence evidence)."
+          };
+        }
+        return {
+          status: "EVIDENCE_PRESENT_REQUIRES_SIGN_OFF",
+          valid: true,
+          message: `Decomposition pattern (${parentAsil} -> ${siblingAsils.join(" + ")}) and FFI/DFA markers present; subject to independent safety sign-off.`
+        };
+      }
+      function detectAsilConflicts(node, graph) {
+        const parentKeys = [...graph.parents.get(node.key) || []];
+        if (parentKeys.length < 2) return { hasConflict: false, parentAsils: [] };
+        const parentAsils = parentKeys.map((pk) => {
+          const pn = graph.nodes.get(pk);
+          return pn && pn.asil ? { key: pk, asil: pn.asil } : null;
+        }).filter(Boolean);
+        const unique = new Set(parentAsils.map((p) => p.asil));
+        return {
+          hasConflict: unique.size > 1,
+          parentAsils
+        };
+      }
+      module.exports = {
+        PERMITTED_DECOMPOSITION_PATTERNS,
+        evaluateAsilJustification,
+        evaluateAsilDecomposition,
+        detectAsilConflicts
+      };
+    }
+  });
+
   // src/domain/model.js
   var require_model = __commonJS({
     "src/domain/model.js"(exports, module) {
       "use strict";
+      var { SAFETY_RULE_REGISTRY, REGISTRY_VERSION, getRuleById } = require_safetyRegistry();
+      var { evaluateAsilDecomposition } = require_asilAssurance();
       var LEVELS = Object.freeze({
         HAZARD: 0,
         SAFETY_GOAL: 1,
@@ -30797,7 +31251,23 @@ Please see https://iframe-resizer.com/upgrade for more details.
       }
       function findGaps(graph) {
         const gaps = [];
-        const add = (ruleId, severity, n, message, fix) => gaps.push({ ruleId, severity, key: n.key, summary: n.summary, level: LEVEL_NAMES[n.level], asil: n.asil || "n/a", message, fix });
+        const add = (ruleId, severity, n, message, fix, extra = {}) => {
+          const rule = getRuleById(ruleId);
+          gaps.push({
+            ruleId,
+            severity,
+            key: n.key,
+            summary: n.summary,
+            level: LEVEL_NAMES[n.level],
+            asil: n.asil || "n/a",
+            message,
+            fix,
+            sourceStatus: rule ? rule.sourceStatus : "DERIVED_ENGINEERING_INTERPRETATION",
+            referenceNote: rule ? rule.referenceNote : "",
+            requiresHumanJudgement: rule ? rule.requiresHumanJudgement : true,
+            ...extra
+          });
+        };
         const kids = (n, level) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level === level);
         const kidsAtOrBelow = (n, minLevel) => [...graph.children.get(n.key)].map((k) => graph.nodes.get(k)).filter((c) => c.level >= minLevel);
         const highAsil = (n) => n.asil === "C" || n.asil === "D";
@@ -30842,13 +31312,16 @@ Please see https://iframe-resizer.com/upgrade for more details.
             if (!n.decomposed) {
               add("ASIL-001", SEVERITY.BLOCKER, n, `ASIL downgrade: labelled ASIL ${n.explicitAsil} but refines ASIL ${n.inheritedAsil} without declared decomposition.`, `Raise to asil-${n.inheritedAsil.toLowerCase()} or document an ASIL decomposition and add the asil-decomposed label.`);
             } else {
-              const parentKeys = [...graph.parents.get(n.key) || []];
-              const hasRedundantSibling = parentKeys.some((pk) => {
-                const siblings = [...graph.children.get(pk) || []].map((ck) => graph.nodes.get(ck)).filter((c) => c && c.level === n.level);
-                return siblings.length >= 2;
-              });
-              if (!hasRedundantSibling) {
-                add("ASIL-002", SEVERITY.MAJOR, n, `Incomplete ASIL decomposition: labelled asil-decomposed (ASIL ${n.explicitAsil} under ASIL ${n.inheritedAsil}) but has no redundant sibling element.`, "ISO 26262-9 requires at least 2 independent redundant elements for ASIL decomposition. Link the redundant sibling requirement.");
+              const decomp = evaluateAsilDecomposition(n, graph);
+              if (!decomp.valid) {
+                add(
+                  "ASIL-002",
+                  SEVERITY.MAJOR,
+                  n,
+                  decomp.message,
+                  "Provide >= 2 redundant sibling elements matching a permitted ASIL decomposition pattern plus FFI/DFA architectural evidence.",
+                  { decompositionStatus: decomp.status }
+                );
               }
             }
           }
@@ -30858,6 +31331,9 @@ Please see https://iframe-resizer.com/upgrade for more details.
             const all = [...tests, ...reqTests];
             if (highAsil(n) && all.length > 0 && !all.some(isPassedTest))
               add("IMPL-002", SEVERITY.MAJOR, n, "Marked done, but none of its verification tests have passed.", "Run the verification before releasing this change.");
+          }
+          if ((n.labels || []).includes("fusa-superseded") && (graph.parents.get(n.key).size > 0 || graph.children.get(n.key).size > 0)) {
+            add("TRACE-001", SEVERITY.MINOR, n, "Superseded item is still linked in an active safety thread.", "Unlink or replace with the current baseline requirement.");
           }
         }
         const sevOrder = { blocker: 0, major: 1, minor: 2 };
@@ -30901,6 +31377,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
         return {
           score,
           verdict,
+          registryVersion: REGISTRY_VERSION,
           blockers,
           majors,
           totalItems: graph.nodes.size,
@@ -31011,18 +31488,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
         const items = [graph.nodes.get(key), ...ancestors(graph, key), ...descendants(graph, key)];
         return items.filter((n) => n && n.updated && !Number.isNaN(Date.parse(n.updated)) && Date.parse(n.updated) > cutoff).map((n) => ({ key: n.key, summary: n.summary, updated: n.updated }));
       }
-      var RULES_CATALOGUE = Object.freeze([
-        { ruleId: "HAZ-001", severity: "blocker", clause: "ISO 26262-3 Cl. 6", title: "Hazard without Safety Goal", check: "Every fusa-hazard must link to at least one fusa-safety-goal." },
-        { ruleId: "SG-001", severity: "blocker", clause: "ISO 26262-3 Cl. 6.4.3", title: "Safety Goal missing ASIL", check: "Every fusa-safety-goal must carry an explicit asil-qm/a/b/c/d label." },
-        { ruleId: "SG-002", severity: "blocker", clause: "ISO 26262-4 Cl. 6", title: "Safety Goal without FSR", check: "Every fusa-safety-goal must refine into at least one fusa-fsr." },
-        { ruleId: "FSR-001", severity: "major", clause: "ISO 26262-4 Cl. 6", title: "FSR without TSR or Implementation", check: "Every fusa-fsr must link downstream to a fusa-tsr or implementation." },
-        { ruleId: "TSR-001", severity: "major", clause: "ISO 26262-6 Cl. 6", title: "TSR without Implementation", check: "Every fusa-tsr must link downstream to an implementation item." },
-        { ruleId: "VER-001", severity: "blocker", clause: "ISO 26262-6 Cl. 9/10", title: "Requirement without Verification Test", check: "Every safety requirement must link to at least one fusa-test." },
-        { ruleId: "VER-002", severity: "blocker", clause: "ISO 26262-6 Cl. 10", title: "Verification Test Failed", check: "A linked fusa-test carrying test-failed blocks release readiness." },
-        { ruleId: "ASIL-001", severity: "blocker", clause: "ISO 26262-9 Cl. 5", title: "Unexplained ASIL Downgrade", check: "Child ASIL lower than parent ASIL without asil-decomposed." },
-        { ruleId: "ASIL-002", severity: "major", clause: "ISO 26262-9 Cl. 5.4", title: "Incomplete ASIL Decomposition", check: "asil-decomposed requires >= 2 redundant child branches." },
-        { ruleId: "IMPL-001", severity: "minor", clause: "ISO 26262-8 Cl. 6", title: "Untraced Implementation", check: "Implementation item linked to safety scope without upstream TSR/FSR." }
-      ]);
+      var RULES_CATALOGUE = SAFETY_RULE_REGISTRY;
       module.exports = {
         LEVELS,
         LEVEL_NAMES,
@@ -31032,6 +31498,7 @@ Please see https://iframe-resizer.com/upgrade for more details.
         REVIEW_POLICY: REVIEW_POLICY2,
         SEVERITY,
         RULES_CATALOGUE,
+        REGISTRY_VERSION,
         levelFromLabels,
         asilFromLabels,
         maxAsil,
@@ -31511,7 +31978,7 @@ Not in safety scope.`;
   var require_gsn = __commonJS({
     "src/domain/gsn.js"(exports, module) {
       "use strict";
-      var { LEVELS, findGaps } = require_model();
+      var { LEVELS, findGaps, descendants } = require_model();
       var GSN_TYPES2 = {
         GOAL: "GOAL",
         STRATEGY: "STRATEGY",
@@ -31575,10 +32042,8 @@ Not in safety scope.`;
             collapsed: false
           });
           edges.push({ id: `S1->${gid}`, source: "S1", target: gid, kind: "supportedBy" });
-          const linkedTests = tests.filter((t2) => {
-            return [...graph.parents.get(t2.key) || []].length > 0;
-          });
-          const t = linkedTests[idx];
+          const goalTests = descendants(graph, g.key).filter((d) => d.level === LEVELS.VERIFICATION);
+          const t = goalTests[0];
           if (t) {
             const sid = `Sn-${t.key}`;
             nodes.push({
@@ -31916,7 +32381,7 @@ Not in safety scope.`;
   // src/cockpit/main.jsx
   var import_react14 = __toESM(require_react());
   var import_client = __toESM(require_client());
-  var import_bridge13 = __toESM(require_out3());
+  var import_bridge14 = __toESM(require_out3());
 
   // src/cockpit/App.jsx
   var import_react13 = __toESM(require_react());
@@ -31938,7 +32403,7 @@ Not in safety scope.`;
   var import_react = __toESM(require_react());
   var import_jsx_runtime = __toESM(require_jsx_runtime());
   var QUICK_FIXABLE = /* @__PURE__ */ new Set(["HAZ-001", "SG-001", "SG-002", "FSR-001", "TSR-001", "VER-001", "ASIL-001"]);
-  function OverviewTab({ readiness, onRefresh, fixVersion, onChangeFixVersion, onInvestigateFinding }) {
+  function OverviewTab({ readiness, releaseAssurance, onRefresh, fixVersion, onChangeFixVersion, onInvestigateFinding }) {
     const [sevFilter, setSevFilter] = (0, import_react.useState)("all");
     const [asilFilter, setAsilFilter] = (0, import_react.useState)("all");
     const [search, setSearch] = (0, import_react.useState)("");
@@ -32046,7 +32511,11 @@ Not in safety scope.`;
               r.score,
               "/100"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `st-badge ${verdictBadge}`, children: r.verdict })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `st-badge ${verdictBadge}`, children: r.verdict }),
+            releaseAssurance && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: `st-badge ${releaseAssurance.outcome === "BLOCKED" ? "err" : "info"}`, children: [
+              "Assurance: ",
+              releaseAssurance.outcome.replace(/_/g, " ")
+            ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "st-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
@@ -34556,34 +35025,131 @@ Not in safety scope.`;
   var import_react12 = __toESM(require_react());
   var import_model = __toESM(require_model());
   var import_jsx_runtime12 = __toESM(require_jsx_runtime());
-  function RulesTab({ rulesCatalogue }) {
+  var SOURCE_LABEL = {
+    VERIFIED_AUTHORITATIVE: { text: "Verified ISO", cls: "ok" },
+    DERIVED_ENGINEERING_INTERPRETATION: { text: "Derived Interpretation", cls: "info" },
+    CONFIGURABLE_ORGANISATIONAL_POLICY: { text: "Org Policy", cls: "warn" },
+    PROVISIONAL_PENDING_VERIFICATION: { text: "Provisional", cls: "err" }
+  };
+  function RulesTab({ rulesCatalogue, registryVersion, safetyPolicy, onRefresh }) {
     const rules = rulesCatalogue || [];
+    const [policy, setPolicy] = (0, import_react12.useState)(
+      safetyPolicy || {
+        policyVersion: 1,
+        requireHSMVerificationEvidence: true,
+        enforceDecompositionArchitecturalEvidence: true,
+        blockReleaseOnStaleEvidence: true
+      }
+    );
+    const [saving, setSaving] = (0, import_react12.useState)(false);
+    const [msg, setMsg] = (0, import_react12.useState)(null);
+    const savePolicy = async () => {
+      setSaving(true);
+      setMsg(null);
+      const res = await callBackend("saveSafetyPolicy", { policy });
+      setSaving(false);
+      if (res.ok) {
+        setPolicy(res.data.safetyPolicy);
+        setMsg({ type: "ok", text: `Saved Organisational Safety Policy v${res.data.safetyPolicy.policyVersion}.` });
+        if (onRefresh) onRefresh();
+      } else {
+        setMsg({ type: "err", text: res.error });
+      }
+    };
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "st-banner info", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "Deterministic Engineering Rules vs. Probabilistic AI:" }),
-        " SafetyThread evaluates all ISO 26262 traceability, ASIL inheritance, and release-gate rules deterministically. AI Assessor proposals never establish safety compliance on their own."
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("strong", { children: [
+          "Deterministic Engineering Rules vs. Probabilistic AI (Registry ",
+          registryVersion || "2026.1-assurance",
+          "):"
+        ] }),
+        " ",
+        "SafetyThread separates derived ISO 26262 engineering interpretations from configurable organisational policies. AI Assessor proposals never establish safety compliance on their own."
       ] }) }),
+      msg && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: `st-banner ${msg.type}`, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: msg.text }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "st-btn", onClick: () => setMsg(null), children: "Dismiss" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "st-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "st-between", style: { marginBottom: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("h3", { style: { margin: 0, fontSize: 13 }, children: [
+              "Organisational Safety Policy (v",
+              policy.policyVersion || 1,
+              ")"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "st-muted", style: { fontSize: 11 }, children: "Changes increment policyVersion without rewriting historical audit records." })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "st-btn st-btn-primary", onClick: savePolicy, disabled: saving, children: saving ? "Saving\u2026" : "Save Policy" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              "input",
+              {
+                type: "checkbox",
+                checked: policy.enforceDecompositionArchitecturalEvidence !== false,
+                onChange: (e) => setPolicy((p) => ({ ...p, enforceDecompositionArchitecturalEvidence: e.target.checked }))
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "Enforce FFI / DFA architectural evidence for ASIL decomposition (ASIL-002)" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              "input",
+              {
+                type: "checkbox",
+                checked: policy.blockReleaseOnStaleEvidence !== false,
+                onChange: (e) => setPolicy((p) => ({ ...p, blockReleaseOnStaleEvidence: e.target.checked }))
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "Block release assurance when verification evidence is stale or failed" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { className: "st-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              "input",
+              {
+                type: "checkbox",
+                checked: policy.requireHSMVerificationEvidence !== false,
+                onChange: (e) => setPolicy((p) => ({ ...p, requireHSMVerificationEvidence: e.target.checked }))
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: "Require execution/version/configuration evidence for complete verification" })
+          ] })
+        ] })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "st-panel", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("h3", { style: { margin: "0 0 8px", fontSize: 13 }, children: [
-          "Deterministic ISO 26262 Traceability Rules (",
+          "Structured Safety Rule Registry (",
           rules.length,
           ")"
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "st-table", children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Rule ID" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Source Status" }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Severity" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "ISO 26262 Reference" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Title" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Deterministic Check" })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Lifecycle & Reference" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Title & Required Evidence" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "Limitations" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: rules.map((r) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "st-mono", children: r.ruleId }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: `st-badge ${r.severity === "blocker" ? "err" : r.severity === "major" ? "warn" : "info"}`, children: r.severity }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "st-muted", children: r.clause }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: r.title }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: r.check })
-          ] }, r.ruleId)) })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: rules.map((r) => {
+            const src = SOURCE_LABEL[r.sourceStatus] || { text: r.sourceStatus || "Derived", cls: "info" };
+            return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "st-mono", children: r.ruleId }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: `st-badge ${src.cls}`, children: src.text }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: `st-badge ${r.severity === "blocker" ? "err" : r.severity === "major" ? "warn" : "info"}`, children: r.severity }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { style: { fontSize: 12 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { children: r.lifecyclePhase || "All" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "st-muted", children: r.clause })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { style: { fontSize: 12 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: r.title }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "st-muted", children: r.requiredEvidence || r.check })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "st-muted", style: { fontSize: 11 }, children: r.limitations || "\u2014" })
+            ] }, r.ruleId);
+          }) })
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "st-panel", children: [
@@ -34681,6 +35247,7 @@ Not in safety scope.`;
           OverviewTab,
           {
             readiness: bundle.readiness,
+            releaseAssurance: bundle.releaseAssurance,
             fixVersion,
             onChangeFixVersion: setFixVersion,
             onRefresh: load,
@@ -34737,14 +35304,22 @@ Not in safety scope.`;
             onInvestigateFinding: investigateFinding
           }
         ),
-        tab === "rules" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RulesTab, { rulesCatalogue: bundle.rulesCatalogue })
+        tab === "rules" && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+          RulesTab,
+          {
+            rulesCatalogue: bundle.rulesCatalogue,
+            registryVersion: bundle.registryVersion,
+            safetyPolicy: bundle.safetyPolicy,
+            onRefresh: () => load(fixVersion)
+          }
+        )
       ] })
     ] });
   }
 
   // src/cockpit/main.jsx
   var import_jsx_runtime14 = __toESM(require_jsx_runtime());
-  import_bridge13.view.theme.enable().catch(() => {
+  import_bridge14.view.theme.enable().catch(() => {
   });
   var rootEl = document.getElementById("root");
   if (rootEl) {

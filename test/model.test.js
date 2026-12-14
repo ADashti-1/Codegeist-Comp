@@ -142,8 +142,8 @@ test('ASIL-002 flags incomplete decomposition without a redundant sibling', () =
 
   const g2 = m.buildGraph([
     mk('D-1', ['fusa-safety-goal', 'asil-d'], ['D-2', 'D-3']),
-    mk('D-2', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['D-1']),
-    mk('D-3', ['fusa-fsr', 'asil-b', 'asil-decomposed'], ['D-1']),
+    mk('D-2', ['fusa-fsr', 'asil-b', 'asil-decomposed', 'ffi-analyzed'], ['D-1']),
+    mk('D-3', ['fusa-fsr', 'asil-b', 'asil-decomposed', 'dfa-completed'], ['D-1']),
   ]);
   const gaps2 = m.findGaps(g2);
   assert.ok(!gaps2.some((g) => g.ruleId === 'ASIL-002'));

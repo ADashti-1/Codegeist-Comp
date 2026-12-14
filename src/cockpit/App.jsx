@@ -99,6 +99,7 @@ export default function App() {
         {tab === 'overview' && (
           <OverviewTab
             readiness={bundle.readiness}
+            releaseAssurance={bundle.releaseAssurance}
             fixVersion={fixVersion}
             onChangeFixVersion={setFixVersion}
             onRefresh={load}
@@ -150,7 +151,14 @@ export default function App() {
             onInvestigateFinding={investigateFinding}
           />
         )}
-        {tab === 'rules' && <RulesTab rulesCatalogue={bundle.rulesCatalogue} />}
+        {tab === 'rules' && (
+          <RulesTab
+            rulesCatalogue={bundle.rulesCatalogue}
+            registryVersion={bundle.registryVersion}
+            safetyPolicy={bundle.safetyPolicy}
+            onRefresh={() => load(fixVersion)}
+          />
+        )}
       </main>
     </div>
   );

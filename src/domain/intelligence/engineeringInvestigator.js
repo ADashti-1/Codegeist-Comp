@@ -1,6 +1,6 @@
 'use strict';
 
-const { LEVEL_NAMES } = require('../model');
+const { LEVEL_NAMES, REGISTRY_VERSION } = require('../model');
 const { buildCapabilityProfiles, extractTaskRequirements } = require('./capabilityGraph');
 const { DEFAULT_WEIGHTS, WEIGHTING_PROFILES, normaliseWeights, rankCandidates } = require('./suitabilityScoring');
 const { compareAllocationScenarios } = require('./scenarioAnalysis');
@@ -118,6 +118,12 @@ function buildEngineeringIntelligence({
   const twgAvailableCount = profiles.filter((p) => p.teams && p.teams.available).length;
 
   return {
+    registryVersion: REGISTRY_VERSION,
+    deterministicValidation: {
+      stageAEnforced: true,
+      independenceEnforcedForAsilCD: primaryReq.targetAsil === 'C' || primaryReq.targetAsil === 'D',
+      balancedIndependenceCompliant: scenarioComparison.scenarios.balanced.independenceCompliant,
+    },
     issueKey: finding.key || '',
     ruleId: finding.ruleId || '',
     asil: primaryReq.targetAsil,

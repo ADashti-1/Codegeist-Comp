@@ -3,7 +3,7 @@ import { callBackend, openJiraIssue } from '../bridge';
 
 const QUICK_FIXABLE = new Set(['HAZ-001', 'SG-001', 'SG-002', 'FSR-001', 'TSR-001', 'VER-001', 'ASIL-001']);
 
-export default function OverviewTab({ readiness, onRefresh, fixVersion, onChangeFixVersion, onInvestigateFinding }) {
+export default function OverviewTab({ readiness, releaseAssurance, onRefresh, fixVersion, onChangeFixVersion, onInvestigateFinding }) {
   const [sevFilter, setSevFilter] = useState('all');
   const [asilFilter, setAsilFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -115,6 +115,11 @@ export default function OverviewTab({ readiness, onRefresh, fixVersion, onChange
           <div className="st-row">
             <span style={{ fontSize: 28, fontWeight: 700 }}>{r.score}/100</span>
             <span className={`st-badge ${verdictBadge}`}>{r.verdict}</span>
+            {releaseAssurance && (
+              <span className={`st-badge ${releaseAssurance.outcome === 'BLOCKED' ? 'err' : 'info'}`}>
+                Assurance: {releaseAssurance.outcome.replace(/_/g, ' ')}
+              </span>
+            )}
           </div>
           <div className="st-row">
             <select

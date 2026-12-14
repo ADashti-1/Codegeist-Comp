@@ -11,6 +11,25 @@ const EVIDENCE_STATUS = {
   AWAITING_APPROVAL: 'AWAITING_APPROVAL',
 };
 
+const VERIFICATION_STATES = Object.freeze({
+  NOT_PLANNED: 'NOT_PLANNED',
+  PLANNED: 'PLANNED',
+  EXECUTED: 'EXECUTED',
+  PASSED: 'PASSED',
+  FAILED: 'FAILED',
+  INCONCLUSIVE: 'INCONCLUSIVE',
+  EVIDENCE_INCOMPLETE: 'EVIDENCE_INCOMPLETE',
+  INVALIDATED_BY_CHANGE: 'INVALIDATED_BY_CHANGE',
+});
+
+const VERIFICATION_METHODS = Object.freeze({
+  REVIEW: 'REVIEW',
+  ANALYSIS: 'ANALYSIS',
+  SIMULATION: 'SIMULATION',
+  TESTING: 'TESTING',
+  INSPECTION: 'INSPECTION',
+});
+
 function parseMs(iso) {
   if (!iso) return null;
   const t = Date.parse(iso);
@@ -98,6 +117,17 @@ function evaluateEvidenceFreshness(graph, historyRecords = [], signOffsByKey = {
           : `ASIL ${testNode.asil} change requires approved impact sign-off.`;
     }
 
+    const hasExecEvidence = Boolean(latestHist && (latestHist.executionId || latestHist.buildRef || latestHist.commitRef));
+    const verificationState = isFailed
+      ? VERIFICATION_STATES.FAILED
+      : explicitReassess || implChangedAfter
+        ? VERIFICATION_STATES.INVALIDATED_BY_CHANGE
+        : testNode.statusCategory !== 'done'
+          ? VERIFICATION_STATES.PLANNED
+          : hasExecEvidence
+            ? VERIFICATION_STATES.PASSED
+            : VERIFICATION_STATES.EVIDENCE_INCOMPLETE;
+
     items.push({
       id: `EV:${testNode.key}`,
       testKey: testNode.key,
@@ -112,6 +142,13 @@ function evaluateEvidenceFreshness(graph, historyRecords = [], signOffsByKey = {
       executionId: (latestHist && latestHist.executionId) || `JIRA-${testNode.key}`,
       testResult: isFailed ? 'FAILED' : testNode.statusCategory === 'done' ? 'PASSED' : 'PENDING',
       testConfig: (latestHist && latestHist.config) || 'HIL / Jira Test Case',
+      verificationMethod: (latestHist && latestHist.method) || VERIFICATION_METHODS.TESTING,
+      verificationLevel: testNode.asil ? `ASIL ${testNode.asil} Verification` : 'Verification',
+      softwareVersion: (latestHist && latestHist.softwareVersion) || null,
+      hardwareVersion: (latestHist && latestHist.hardwareVersion) || null,
+      acceptanceCriteria: (latestHist && latestHist.acceptanceCriteria) || 'Linked requirement acceptance criteria',
+      approvalState: latestApproval ? latestApproval.decision : 'UNAPPROVED',
+      verificationState,
       freshnessStatus,
       freshnessReason,
       approvalRecord: latestApproval,
@@ -164,5 +201,7 @@ function evaluateEvidenceFreshness(graph, historyRecords = [], signOffsByKey = {
 
 module.exports = {
   EVIDENCE_STATUS,
+  VERIFICATION_STATES,
+  VERIFICATION_METHODS,
   evaluateEvidenceFreshness,
 };

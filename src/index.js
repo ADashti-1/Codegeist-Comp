@@ -274,6 +274,16 @@ resolver.define(
   ),
 );
 
+resolver.define(
+  'saveSafetyPolicy',
+  wrap(async ({ payload, context }) =>
+    workspace.saveSafetyPolicy({
+      projectKey: context.extension.project.key,
+      policy: payload.policy,
+    }),
+  ),
+);
+
 export const resolverHandler = resolver.getDefinitions();
 
 /* -------------------------------------------------------------------------- */
