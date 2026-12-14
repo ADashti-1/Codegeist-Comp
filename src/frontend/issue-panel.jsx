@@ -46,7 +46,7 @@ const NotInScope = ({ message }) => (
     <Text>{message}</Text>
     <Text>
       To bring it into scope, label it with <Strong>fusa-hazard</Strong>, <Strong>fusa-safety-goal</Strong>, <Strong>fusa-fsr</Strong>,{' '}
-      <Strong>fusa-tsr</Strong> or <Strong>fusa-test</Strong> (plus <Strong>asil-aâ€¦asil-d</Strong>), or link it to an item that has one.
+      <Strong>fusa-tsr</Strong> or <Strong>fusa-test</Strong> (plus <Strong>asil-a…asil-d</Strong>), or link it to an item that has one.
     </Text>
   </SectionMessage>
 );
@@ -56,7 +56,7 @@ const Headline = ({ impact }) => {
   const goals = impact.safetyGoals.map((g) => g.key).join(', ');
   const failing = impact.reverification.filter((t) => t.result === 'FAILED').length;
   return (
-    <SectionMessage appearance={appearance} title={`${impact.riskLevel} risk change Â· ASIL ${impact.highestAsil} thread`}>
+    <SectionMessage appearance={appearance} title={`${impact.riskLevel} risk change · ASIL ${impact.highestAsil} thread`}>
       <Text>
         Changing <Strong>{impact.key}</Strong> touches {impact.safetyGoals.length} safety goal(s){goals ? ` (${goals})` : ''} and{' '}
         {impact.hazards.length} hazard(s). {impact.reverification.length} test(s) must be re-run
@@ -199,7 +199,7 @@ const EvidenceTab = ({ graphContext, impact, assignee }) => {
                 <ListItem key={p.id}>
                   <Text>
                     {p.title}
-                    {p.repository ? ` Â· ${p.repository}` : ''}
+                    {p.repository ? ` · ${p.repository}` : ''}
                   </Text>
                 </ListItem>
               ))}
@@ -287,7 +287,7 @@ const SignOffTab = ({ data, onRecorded }) => {
         />
         <Inline>
           <Button appearance="primary" isDisabled={!decision || rationale.trim().length < 5 || saving} onClick={submit}>
-            {saving ? 'Recordingâ€¦' : 'Record impact analysis'}
+            {saving ? 'Recording…' : 'Record impact analysis'}
           </Button>
         </Inline>
         {message ? (
@@ -303,7 +303,7 @@ const SignOffTab = ({ data, onRecorded }) => {
           key: `r${i}`,
           cells: [
             { key: 'at', content: r.at.replace('T', ' ').slice(0, 16) },
-            { key: 'by', content: r.byName || r.by || 'â€”' },
+            { key: 'by', content: r.byName || r.by || '—' },
             { key: 'd', content: <Lozenge appearance={r.decision === 'REJECTED' ? 'removed' : r.decision === 'APPROVED' ? 'success' : 'moved'}>{r.decision.replace(/_/g, ' ')}</Lozenge> },
             { key: 'a', content: r.highestAsil },
             { key: 'r', content: r.rationale },
@@ -332,7 +332,7 @@ const App = () => {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="medium" />
-        <Text>Tracing the safety threadâ€¦</Text>
+        <Text>Tracing the safety thread…</Text>
       </Inline>
     );
   }
@@ -367,7 +367,7 @@ const App = () => {
           )}
         </Inline>
         <Button appearance="subtle" onClick={load} isDisabled={state.loading}>
-          {state.loading ? 'Refreshingâ€¦' : 'Refresh'}
+          {state.loading ? 'Refreshing…' : 'Refresh'}
         </Button>
       </Inline>
       <Tabs id="safetythread-tabs">

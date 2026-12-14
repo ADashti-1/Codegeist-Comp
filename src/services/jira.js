@@ -31,7 +31,14 @@ async function readJson(res, what) {
     if (res.status === 404 || res.status === 400) throw new UserError(`${what} failed (${res.status}). ${text.slice(0, 300)}`);
     throw new Error(`${what} failed (${res.status}). ${text.slice(0, 300)}`);
   }
-  return res.status === 204 ? {} : res.json();
+  // Some endpoints (issueLink 201, transitions/PUT 204) reply with an empty body.
+  const text = await res.text();
+  if (!text || !text.trim()) return {};
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    return {};
+  }
 }
 
 /** Runs a JQL search with the enhanced search endpoint, following nextPageToken. */

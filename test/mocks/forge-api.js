@@ -21,6 +21,7 @@ function reset() {
   state.comments = [];
   state.calls = [];
   state.twgMode = 'error';
+  state.linkCount = 0;
 }
 
 const json = (status, body) => ({
@@ -28,6 +29,15 @@ const json = (status, body) => ({
   status,
   json: async () => body,
   text: async () => JSON.stringify(body),
+});
+
+// Like real Jira for issueLink (201) and transitions/edit (204): no body at all,
+// so res.json() throws "Unexpected end of JSON input" exactly as in production.
+const empty = (status) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => JSON.parse(''),
+  text: async () => '',
 });
 
 function view(issue) {
@@ -108,7 +118,8 @@ async function requestJira(path, opts = {}) {
     if (!a || !b) return json(404, {});
     a.links.push(b.key);
     b.links.push(a.key);
-    return json(201, {});
+    state.linkCount = (state.linkCount || 0) + 1;
+    return empty(201);
   }
   if (method === 'GET' && p === '/rest/api/3/issueLinkType') return json(200, { issueLinkTypes: [{ name: 'Blocks' }, { name: 'Relates' }] });
   if (method === 'GET' && (m = /^\/rest\/api\/3\/project\/([A-Z0-9_]+)$/.exec(p))) {
@@ -120,7 +131,7 @@ async function requestJira(path, opts = {}) {
       return json(200, { transitions: [{ id: '11', to: { statusCategory: { key: 'new' } } }, { id: '21', to: { statusCategory: { key: 'indeterminate' } } }, { id: '31', to: { statusCategory: { key: 'done' } } }] });
     }
     i.cat = { 11: 'new', 21: 'indeterminate', 31: 'done' }[body.transition.id];
-    return json(204, {});
+    return empty(204);
   }
   if (method === 'POST' && (m = /^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)\/comment$/.exec(p))) {
     state.comments.push({ key: m[1], body: body.body });
@@ -129,7 +140,7 @@ async function requestJira(path, opts = {}) {
   if (method === 'PUT' && (m = /^\/rest\/api\/3\/issue\/([A-Z0-9_]+-\d+)$/.exec(p))) {
     const i = state.issues.get(m[1]);
     for (const op of body.update.labels) if (op.add && !i.labels.includes(op.add)) i.labels.push(op.add);
-    return json(204, {});
+    return empty(204);
   }
   if (method === 'GET' && p === '/rest/api/3/myself') return json(200, state.me);
   return json(500, { errorMessages: [`Fake Jira has no route for ${method} ${p}`] });

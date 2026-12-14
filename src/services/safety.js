@@ -162,11 +162,16 @@ async function runPool(jobs, size) {
   return results;
 }
 
-/** Creates the AEB demo safety case in a project. Idempotent per project. */
+/**
+ * Creates the AEB demo safety case in a project. Idempotent and resumable per
+ * project: items, links and transitions that already exist are kept, and only
+ * what is missing (e.g. after an interrupted run) is added.
+ */
 export async function seedDemo({ projectKey, as = 'user' }) {
   const key = jira.normaliseProjectKey(projectKey);
-  const existing = await jira.searchIssues(`project = "${key}" AND labels = ${DEMO_LABEL}`, { as, limit: 50 });
-  if (existing.length) return { created: 0, alreadyPresent: existing.length, projectKey: key };
+  const existing = await jira.searchIssues(`project = "${key}" AND labels = ${DEMO_LABEL}`, { as, limit: 100 });
+  const bySummary = new Map(existing.map((i) => [i.fields.summary, i]));
+  const missing = DEMO_ITEMS.filter((item) => !bySummary.has(item.summary));
 
   const project = await jira.getProject(key, { as });
   const types = (project.issueTypes || []).filter((t) => !t.subtask);
@@ -180,21 +185,40 @@ export async function seedDemo({ projectKey, as = 'user' }) {
   const linkType = (linkTypes.find((l) => l.name === 'Relates') || linkTypes[0] || {}).name;
   if (!linkType) throw new jira.UserError('No issue link types are configured in this Jira site.');
 
-  // One bulk call creates all issues (keeps the resolver well inside its time limit).
-  const created = await jira.createIssuesBulk(
-    DEMO_ITEMS.map((item) => {
-      const type = item.ref.startsWith('IMPL') ? implType : item.ref.startsWith('TEST') ? testType : reqType;
-      return { project: { key }, issuetype: { id: type.id }, summary: item.summary, labels: [...item.labels, DEMO_LABEL] };
-    }),
-    { as },
-  );
-  const keyOf = new Map(DEMO_ITEMS.map((item, i) => [item.ref, created[i] && created[i].key]));
+  // One bulk call creates all missing issues (keeps the resolver well inside its time limit).
+  const created = missing.length
+    ? await jira.createIssuesBulk(
+        missing.map((item) => {
+          const type = item.ref.startsWith('IMPL') ? implType : item.ref.startsWith('TEST') ? testType : reqType;
+          return { project: { key }, issuetype: { id: type.id }, summary: item.summary, labels: [...item.labels, DEMO_LABEL] };
+        }),
+        { as },
+      )
+    : [];
+  const createdKey = new Map(missing.map((item, i) => [item.ref, created[i] && created[i].key]));
+  const keyOf = new Map(DEMO_ITEMS.map((item) => [item.ref, bySummary.has(item.summary) ? bySummary.get(item.summary).key : createdKey.get(item.ref)]));
   if ([...keyOf.values()].some((k) => !k)) throw new jira.UserError('Jira did not create all demo issues. Check that the project allows creating Tasks/Stories with labels.');
 
-  const linkJobs = DEMO_ITEMS.flatMap((item) => item.links.map((target) => () => jira.linkIssues(keyOf.get(target), keyOf.get(item.ref), linkType, { as })));
+  // Links already present (from an earlier, interrupted run) are not duplicated.
+  const linked = new Set();
+  for (const i of existing) {
+    for (const l of i.fields.issuelinks || []) {
+      const o = l.outwardIssue || l.inwardIssue;
+      if (o && o.key) {
+        linked.add(`${i.key}|${o.key}`);
+        linked.add(`${o.key}|${i.key}`);
+      }
+    }
+  }
+  const linkJobs = DEMO_ITEMS.flatMap((item) =>
+    item.links
+      .filter((target) => !linked.has(`${keyOf.get(target)}|${keyOf.get(item.ref)}`))
+      .map((target) => () => jira.linkIssues(keyOf.get(target), keyOf.get(item.ref), linkType, { as })),
+  );
   await runPool(linkJobs, 6);
 
-  const transitionJobs = DEMO_ITEMS.filter((item) => item.status !== 'new').map((item) => async () => {
+  const statusOf = new Map(existing.map((i) => [i.key, i.fields.status && i.fields.status.statusCategory && i.fields.status.statusCategory.key]));
+  const transitionJobs = DEMO_ITEMS.filter((item) => item.status !== 'new' && statusOf.get(keyOf.get(item.ref)) !== item.status && statusOf.get(keyOf.get(item.ref)) !== 'done').map((item) => async () => {
     const k = keyOf.get(item.ref);
     try {
       if (item.status === 'done') {
@@ -214,8 +238,10 @@ export async function seedDemo({ projectKey, as = 'user' }) {
   });
   const transitioned = (await runPool(transitionJobs, 6)).filter(Boolean).length;
   const links = linkJobs.length;
+  if (!missing.length && !links && !transitionJobs.length) return { created: 0, alreadyPresent: existing.length, projectKey: key, flagship: keyOf.get('IMPL-2') };
   return {
-    created: DEMO_ITEMS.length,
+    created: missing.length,
+    resumed: existing.length > 0,
     links,
     transitioned,
     projectKey: key,

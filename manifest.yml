@@ -19,12 +19,15 @@ modules:
   jira:workflowValidator:
     - key: safetythread-asil-gate
       name: SafetyThread ASIL C/D release gate
-      description: Blocks completing ASIL C/D safety items that have blocking traceability findings or no approved change impact analysis.
+      description: Blocks completing ASIL C/D safety items that have blocking
+        traceability findings or no approved change impact analysis.
       function: gate
   rovo:agent:
     - key: safetythread-assessor
       name: Safety Assessor
-      description: ISO 26262 functional-safety co-pilot. Traces hazards to code and tests, analyses change impact, finds traceability gaps and judges release readiness for automotive teams.
+      description: ISO 26262 functional-safety co-pilot. Traces hazards to code and
+        tests, analyses change impact, finds traceability gaps and judges
+        release readiness for automotive teams.
       icon: resource:assets;icon.svg
       prompt: resource:agent-prompt;assessor-prompt.md
       conversationStarters:
@@ -65,13 +68,17 @@ modules:
       name: Analyze change impact
       function: analyzeChangeImpact
       actionVerb: GET
-      description: ISO 26262 change impact analysis for a Jira issue - hazards and safety goals at risk, highest ASIL, blast radius, tests to re-run, required review, open findings and Teamwork Graph evidence. Use when asked what a change affects.
+      description: ISO 26262 change impact analysis for a Jira issue - hazards and
+        safety goals at risk, highest ASIL, blast radius, tests to re-run,
+        required review, open findings and Teamwork Graph evidence. Use when
+        asked what a change affects.
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: false
-          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+          description: Jira issue key such as AEB-14. Leave empty to use the issue
+            currently open.
     - key: get-safety-thread
       name: Get safety thread
       function: getSafetyThread
@@ -83,12 +90,16 @@ modules:
           title: Issue key
           type: string
           required: false
-          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+          description: Jira issue key such as AEB-14. Leave empty to use the issue
+            currently open.
     - key: find-traceability-gaps
       name: Find traceability gaps
       function: findTraceabilityGaps
       actionVerb: GET
-      description: Audits a Jira project for ISO 26262 traceability gaps (missing goals, ASIL, requirements, implementation or tests, failed tests, ASIL downgrades, untraced code). Each finding has a severity and a concrete fix.
+      description: Audits a Jira project for ISO 26262 traceability gaps (missing
+        goals, ASIL, requirements, implementation or tests, failed tests, ASIL
+        downgrades, untraced code). Each finding has a severity and a concrete
+        fix.
       inputs:
         projectKey:
           title: Project key
@@ -128,7 +139,8 @@ modules:
           title: Issue key
           type: string
           required: false
-          description: Jira issue key such as AEB-14. Leave empty to use the issue currently open.
+          description: Jira issue key such as AEB-14. Leave empty to use the issue
+            currently open.
     - key: record-impact-analysis
       name: Record impact analysis
       function: recordImpactAnalysis
@@ -150,7 +162,8 @@ modules:
           title: Rationale
           type: string
           required: true
-          description: Why the decision was taken, including conditions such as tests to re-run.
+          description: Why the decision was taken, including conditions such as tests to
+            re-run.
   function:
     - key: resolver
       handler: index.resolverHandler
@@ -178,7 +191,7 @@ resources:
   - key: agent-prompt
     path: prompts
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/ae30b231-d79b-48d3-9c0b-7cad2da19c29
   runtime:
     name: nodejs24.x
     memoryMB: 512

@@ -54,6 +54,39 @@ test('seed demo creates the AEB safety case and is idempotent', async () => {
   assert.equal(again.data.alreadyPresent, 19);
 });
 
+test('seed demo resumes an interrupted run without duplicating issues or links', async () => {
+  // Uses its own project (RES) so the AEB data the later tests rely on is untouched.
+  fake.__state.linkCount = 0;
+  const first = await callResolver('seedDemo', {}, { project: { key: 'RES' } });
+  assert.equal(first.ok, true, first.error);
+  assert.equal(fake.__state.linkCount, 18);
+  const k = first.data.keys;
+  const res = () => [...fake.__state.issues.values()].filter((i) => i.project === 'RES');
+  // Simulate the production failure: all issues created, linking stopped half way, no transitions.
+  for (const i of res()) i.cat = 'new';
+  const cut = new Set([k['IMPL-2'], k['TEST-2'], k['TSR-1'], k['TEST-3']]);
+  for (const i of res()) {
+    if (cut.has(i.key)) i.links = [];
+    else i.links = i.links.filter((x) => !cut.has(x));
+  }
+  fake.__state.issues.delete(k['TEST-3']);
+
+  const again = await callResolver('seedDemo', {}, { project: { key: 'RES' } });
+  assert.equal(again.ok, true, again.error);
+  assert.equal(again.data.created, 1);
+  assert.equal(again.data.resumed, true);
+  assert.equal(res().length, 19);
+  const totalLinks = res().reduce((n, i) => n + i.links.length, 0) / 2;
+  assert.equal(totalLinks, 18);
+  assert.equal(new Set(fake.__state.issues.get(again.data.flagship).links).size, fake.__state.issues.get(again.data.flagship).links.length);
+  assert.equal(fake.__state.issues.get(again.data.keys['SG-1']).cat, 'done');
+  assert.equal(fake.__state.issues.get(again.data.flagship).cat, 'indeterminate');
+
+  const third = await callResolver('seedDemo', {}, { project: { key: 'RES' } });
+  assert.equal(third.data.alreadyPresent, 19);
+  assert.equal(third.data.flagship, again.data.flagship);
+});
+
 test('project readiness through the resolver', async () => {
   const r = await callResolver('getProjectReadiness', {}, { project: { key: 'AEB' } });
   assert.equal(r.ok, true, r.error);
